@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.CREATE_USERS" />
     <!-- Bring the chosen user to the foreground. -->
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    <!-- UserManager.createGuest() writes the guest's Settings.Secure.SKIP_FIRST_USE_HINTS. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <!-- The accessibility button opens SystemUI's quick access dialog. -->
     <uses-permission
         android:name="com.android.systemui.permission.LAUNCH_ACCESSIBILITY_SHORTCUT_CHOOSER_DIALOG" />
