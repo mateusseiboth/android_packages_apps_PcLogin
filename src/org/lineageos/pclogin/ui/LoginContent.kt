@@ -23,6 +23,7 @@ import org.lineageos.pclogin.R
 import org.lineageos.pclogin.UserAvatars
 import org.lineageos.pclogin.core.LoginMessage
 import org.lineageos.pclogin.core.LoginScreen
+import org.lineageos.pclogin.core.RemovalScreen
 
 /** What the screen's buttons do. */
 class LoginActions(
@@ -30,6 +31,7 @@ class LoginActions(
     val onAddUser: () -> Unit,
     val onStartGuest: () -> Unit,
     val onAccessibility: () -> Unit,
+    val removal: RemovalActions,
 )
 
 private val MESSAGES = mapOf(
@@ -43,28 +45,37 @@ private val SCRIM_ALPHA = mapOf(true to 0.24f, false to 0.6f)
 @Composable
 fun LoginContent(
     screenState: StateFlow<LoginScreen>,
+    removalState: StateFlow<RemovalScreen>,
     avatars: UserAvatars,
     isBlurred: Boolean,
     actions: LoginActions,
 ) {
     val screen by screenState.collectAsState()
+    val removal by removalState.collectAsState()
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA.getValue(isBlurred))),
     ) {
-        UserPods(screen, avatars, actions, Modifier.align(Alignment.Center))
+        UserPods(screen, removal.isOffered, avatars, actions, Modifier.align(Alignment.Center))
         LoginBar(
             screen = screen,
             actions = actions,
             modifier = Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(16.dp),
         )
     }
+    removal.dialog?.let { RemoveUserDialog(it, actions.removal) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UserPods(screen: LoginScreen, avatars: UserAvatars, actions: LoginActions, modifier: Modifier) {
+private fun UserPods(
+    screen: LoginScreen,
+    isRemovalOffered: Boolean,
+    avatars: UserAvatars,
+    actions: LoginActions,
+    modifier: Modifier,
+) {
     Column(modifier = modifier.padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
@@ -77,6 +88,7 @@ private fun UserPods(screen: LoginScreen, avatars: UserAvatars, actions: LoginAc
                     busy = screen.busy,
                     avatars = avatars,
                     onClick = { actions.onChoose(user.id) },
+                    onRemove = { actions.removal.onOpen(user.id) }.takeIf { isRemovalOffered },
                 )
             }
         }

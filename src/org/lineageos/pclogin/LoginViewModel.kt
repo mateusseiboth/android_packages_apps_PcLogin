@@ -13,18 +13,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.lineageos.pclogin.core.LoginController
 import org.lineageos.pclogin.core.LoginScreen
 import org.lineageos.pclogin.core.NewUserNames
+import org.lineageos.pclogin.core.RemovalController
+import org.lineageos.pclogin.core.RemovalScreen
 
-/** Runs [LoginController] on one background thread and follows user changes. */
+/** Runs [LoginController] and [RemovalController] on one background thread and follows user changes. */
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val worker = Executors.newSingleThreadExecutor()
     private val state = MutableStateFlow(LoginScreen())
     val screen: StateFlow<LoginScreen> = state.asStateFlow()
+    private val removalState = MutableStateFlow(RemovalScreen())
+    val removal: StateFlow<RemovalScreen> = removalState.asStateFlow()
 
     val avatars = UserAvatars(application)
 
+    private val directory = AndroidUserDirectory(application)
+
     private val controller = LoginController(
-        directory = AndroidUserDirectory(application),
+        directory = directory,
         names = NewUserNames(
             user = application.getString(R.string.new_user_name),
             guest = application.getString(R.string.guest_name),
@@ -32,8 +38,14 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         publish = { state.value = it },
     )
 
+    private val removalController = RemovalController(
+        directory = directory,
+        removal = directory,
+        publish = { removalState.value = it },
+    )
+
     private val userChanges = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = run(controller::refresh)
+        override fun onReceive(context: Context, intent: Intent) = run(::refresh)
     }
 
     init {
@@ -41,7 +53,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         application.registerReceiverForAllUsers(userChanges, filter, null, null, Context.RECEIVER_NOT_EXPORTED)
     }
 
-    fun start() = run(controller::start)
+    fun start() = run {
+        controller.start()
+        removalController.refresh()
+    }
 
     fun choose(userId: Int) = run { controller.choose(userId) }
 
@@ -49,9 +64,22 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startGuest() = run(controller::startGuest)
 
+    fun openRemoval(userId: Int) = run { removalController.open(userId) }
+
+    fun chooseApprover(userId: Int) = run { removalController.chooseApprover(userId) }
+
+    fun confirmRemoval(secret: String) = run { removalController.confirm(secret) }
+
+    fun dismissRemoval() = run(removalController::dismiss)
+
     override fun onCleared() {
         getApplication<Application>().unregisterReceiver(userChanges)
         worker.shutdown()
+    }
+
+    private fun refresh() {
+        controller.refresh()
+        removalController.refresh()
     }
 
     private fun run(action: () -> Unit) = worker.execute(action)

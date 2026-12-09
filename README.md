@@ -34,6 +34,14 @@ configuration of `build/make/target/product/hsu_as_login.mk`:
   admin policy sets them on any user) or when the product turns guests off
   (`config_showGuestButton`), and disabled at the user limit.
 - Guests left by earlier sessions are removed when the screen comes back.
+- **Remove user**: each pod has a menu (its three dots button, a right click or a long press). An admin
+  other than that user approves with their PIN or password, checked by the lock settings service with the
+  lock screen's throttling (`LockPatternUtils.checkCredential`, `ACCESS_KEYGUARD_SECURE_STORAGE`); an admin
+  without a lock approves by confirming, and an admin with a pattern cannot approve here. A match also
+  unlocks that admin's storage, as signing in does. Then `UserManager.removeUserWhenPossible`. The dialog
+  says why a user stays instead: still running (or the current user), the only admin, protected by the
+  system (`getUserRemovability`: permanent main user, device owner), or no admin can approve here (sign in
+  and use Settings). Hidden when `DISALLOW_REMOVE_USER` is set on the system user or by an admin policy.
 - The wallpaper shows through, blurred when the device can blur and darker when it cannot.
 
 ## Screenshot
@@ -46,10 +54,12 @@ The login screen of an installed system, taken in QEMU/KVM at 1920x1080.
 
 - `core/`: plain Kotlin, no Android. `LoginRoster` (who is listed, stale guests), `PodSize`,
   `AdditionRules` (Add user and Use as guest: shown, disabled or hidden, as a rule table),
-  `LoginController` (sign in, add and sign in, busy and error state) over the `UserDirectory` port.
-- `src/`: `AndroidUserDirectory` (UserManager, ActivityManager), `LoginViewModel` (one worker thread,
-  user change broadcasts), `UserAvatars`, `AccessibilityLauncher`, `LoginActivity` (home, blur) and
-  the Compose UI in `ui/`.
+  `LoginController` (sign in, add and sign in, busy and error state) over the `UserDirectory` port,
+  `RemovalController` (Remove user: approvers, block rules as a table, credential check, removal) over
+  the `UserRemoval` port.
+- `src/`: `AndroidUserDirectory` (UserManager, ActivityManager, LockPatternUtils; implements both
+  ports), `LoginViewModel` (one worker thread, user change broadcasts), `UserAvatars`,
+  `AccessibilityLauncher`, `LoginActivity` (home, blur) and the Compose UI in `ui/` (`RemoveUserDialog`).
 - `etc/`: privileged permissions, and `preinstalled-packages-pclogin.xml`, which installs the app for
   the system user only.
 
@@ -74,7 +84,8 @@ In Soong: `PcLoginCoreTests` (`java_test_host`).
 - Not built or run on a device yet: only the host tests and the Compose typecheck have run.
 - The Googlebook login also handles apps locked to a user and entry and exit animations; neither is
   here.
-- Removing a user is done in Settings, not on this screen.
+- Removing a user: an admin whose lock is a pattern cannot approve on this screen (no pattern input yet).
+- `RemovalController` has no host tests yet.
 
 ## License
 

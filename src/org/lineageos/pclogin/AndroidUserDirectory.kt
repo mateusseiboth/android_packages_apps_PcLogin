@@ -6,16 +6,26 @@ import android.content.pm.UserInfo
 import android.os.NewUserRequest
 import android.os.UserHandle
 import android.os.UserManager
+import com.android.internal.widget.LockPatternUtils
+import com.android.internal.widget.LockscreenCredential
+import com.android.internal.widget.VerifyCredentialResponse
 import org.lineageos.pclogin.core.AdditionContext
+import org.lineageos.pclogin.core.CredentialCheck
+import org.lineageos.pclogin.core.CredentialKind
 import org.lineageos.pclogin.core.LoginUser
 import org.lineageos.pclogin.core.UserDirectory
 import org.lineageos.pclogin.core.UserKind
+import org.lineageos.pclogin.core.UserRemoval
 
-/** [UserDirectory] over UserManager and ActivityManager. Runs as the headless system user. */
-class AndroidUserDirectory(private val context: Context) : UserDirectory {
+/**
+ * [UserDirectory] and [UserRemoval] over UserManager, ActivityManager and the lock settings service.
+ * Runs as the headless system user.
+ */
+class AndroidUserDirectory(private val context: Context) : UserDirectory, UserRemoval {
 
     private val userManager = context.getSystemService(UserManager::class.java)
     private val activityManager = context.getSystemService(ActivityManager::class.java)
+    private val lockPatternUtils = LockPatternUtils(context)
 
     override val currentUserId: Int
         get() = ActivityManager.getCurrentUser()
@@ -48,6 +58,31 @@ class AndroidUserDirectory(private val context: Context) : UserDirectory {
         userManager.removeUser(UserHandle.of(userId))
     }
 
+    override fun isRemovalRestricted(): Boolean = isRestricted(UserManager.DISALLOW_REMOVE_USER)
+
+    override fun isRunning(userId: Int): Boolean = userManager.isUserRunning(UserHandle.of(userId))
+
+    override fun isRemovableBySystem(userId: Int): Boolean =
+        userManager.getUserRemovability(userId) == UserManager.REMOVE_RESULT_USER_IS_REMOVABLE
+
+    override fun readCredentialKind(userId: Int): CredentialKind =
+        CREDENTIAL_KINDS[lockPatternUtils.getCredentialTypeForUser(userId)] ?: CredentialKind.OTHER
+
+    /**
+     * The same check as the lock screen's, with its throttling. A match also unlocks the admin's
+     * storage, as signing in would.
+     */
+    override fun checkCredential(userId: Int, kind: CredentialKind, secret: CharSequence): CredentialCheck =
+        CREDENTIAL_FACTORIES.getValue(kind)(secret).use { credential ->
+            val response = lockPatternUtils.checkCredential(credential, userId, null)
+            CHECK_RULES.first { (matches, _) -> matches(response) }.second(response)
+        }
+
+    /** Removes the user now, or when it stops if it is still running. */
+    override fun remove(userId: Int): Boolean = UserManager.isRemoveResultSuccessful(
+        userManager.removeUserWhenPossible(UserHandle.of(userId), /* overrideDevicePolicy= */ false)
+    )
+
     /**
      * A restriction blocks the login screen when it is set on the headless system user (it creates
      * the users) or when an admin policy sets it on any user, so no one adds users from here that
@@ -67,6 +102,7 @@ class AndroidUserDirectory(private val context: Context) : UserDirectory {
         kind = KIND_RULES.firstOrNull { (matches, _) -> matches(info) }?.second ?: UserKind.SYSTEM,
         creationTime = info.creationTime,
         isUsable = info.isEnabled && !info.partial && !info.preCreated,
+        isAdmin = info.isAdmin,
     )
 
     private companion object {
@@ -75,6 +111,29 @@ class AndroidUserDirectory(private val context: Context) : UserDirectory {
             UserInfo::isGuest to UserKind.GUEST,
             UserInfo::isProfile to UserKind.PROFILE,
             UserInfo::isFull to UserKind.FULL,
+        )
+
+        val CREDENTIAL_KINDS = mapOf(
+            LockPatternUtils.CREDENTIAL_TYPE_NONE to CredentialKind.NONE,
+            LockPatternUtils.CREDENTIAL_TYPE_PIN to CredentialKind.PIN,
+            LockPatternUtils.CREDENTIAL_TYPE_PASSWORD to CredentialKind.PASSWORD,
+        )
+
+        /** Only the kinds typed on the login screen. */
+        val CREDENTIAL_FACTORIES: Map<CredentialKind, (CharSequence) -> LockscreenCredential> = mapOf(
+            CredentialKind.PIN to LockscreenCredential::createPin,
+            CredentialKind.PASSWORD to LockscreenCredential::createPassword,
+        )
+
+        /** First match wins: a wrong try can also start a wait before the next one. */
+        val CHECK_RULES: List<
+            Pair<(VerifyCredentialResponse) -> Boolean, (VerifyCredentialResponse) -> CredentialCheck>
+        > = listOf(
+            VerifyCredentialResponse::isMatched to { _: VerifyCredentialResponse -> CredentialCheck.Matched },
+            VerifyCredentialResponse::hasTimeout to { response: VerifyCredentialResponse ->
+                CredentialCheck.Throttled(response.timeoutAsDuration.seconds.coerceAtLeast(1))
+            },
+            { _: VerifyCredentialResponse -> true } to { _: VerifyCredentialResponse -> CredentialCheck.Wrong },
         )
 
         val POLICY_SOURCES = setOf(

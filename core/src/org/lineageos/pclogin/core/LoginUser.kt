@@ -6,7 +6,8 @@ enum class UserKind { SYSTEM, FULL, GUEST, PROFILE }
 /**
  * A user of the device.
  *
- * [isUsable] is false while the user is being created or removed, or when it is disabled.
+ * [isUsable] is false while the user is being created or removed, or when it is disabled. [isAdmin]
+ * users manage the device and approve removing users from the login screen.
  */
 data class LoginUser(
     val id: Int,
@@ -14,4 +15,5 @@ data class LoginUser(
     val kind: UserKind,
     val creationTime: Long,
     val isUsable: Boolean,
+    val isAdmin: Boolean = false,
 )

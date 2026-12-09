@@ -11,4 +11,22 @@
     <string name="signing_in">Entrando</string>
     <string name="sign_in_failed">Não foi possível entrar. Tente de novo.</string>
     <string name="create_failed">Não foi possível adicionar o usuário. Tente de novo.</string>
+    <string name="user_options">Opções de %1$s</string>
+    <string name="remove_user">Remover usuário</string>
+    <string name="remove_user_title">Remover %1$s?</string>
+    <string name="remove_user_blocked_title">Não é possível remover %1$s</string>
+    <string name="remove_user_warning">Todos os apps, arquivos e configurações deste usuário serão apagados. Não é possível desfazer.</string>
+    <string name="approving_admin">Administrador que aprova</string>
+    <string name="admin_pin">PIN de %1$s</string>
+    <string name="admin_password">Senha de %1$s</string>
+    <string name="remove">Remover</string>
+    <string name="cancel">Cancelar</string>
+    <string name="close">Fechar</string>
+    <string name="remove_wrong_credential">PIN ou senha incorretos. Tente de novo.</string>
+    <string name="remove_throttled">Muitas tentativas. Tente de novo em %1$d segundos.</string>
+    <string name="remove_failed">Não foi possível remover o usuário. Tente de novo.</string>
+    <string name="remove_blocked_running">Este usuário ainda está conectado. Encerre a sessão dele primeiro.</string>
+    <string name="remove_blocked_last_admin">Este é o único administrador. Torne outro usuário administrador primeiro.</string>
+    <string name="remove_blocked_protected">Este usuário não pode ser removido deste dispositivo.</string>
+    <string name="remove_blocked_no_approver">Entre como administrador e remova este usuário em Configurações.</string>
 </resources>

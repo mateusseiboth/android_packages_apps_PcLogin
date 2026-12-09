@@ -13,4 +13,24 @@
     <string name="signing_in">Signing in</string>
     <string name="sign_in_failed">Could not sign in. Try again.</string>
     <string name="create_failed">Could not add the user. Try again.</string>
+    <!-- Menu button of a user pod, for screen readers. -->
+    <string name="user_options">Options for %1$s</string>
+    <string name="remove_user">Remove user</string>
+    <string name="remove_user_title">Remove %1$s?</string>
+    <string name="remove_user_blocked_title">Can\'t remove %1$s</string>
+    <string name="remove_user_warning">All of this user\'s apps, files and settings will be deleted. This can\'t be undone.</string>
+    <!-- Above the admins who can approve a removal, when there is more than one. -->
+    <string name="approving_admin">Admin who approves</string>
+    <string name="admin_pin">PIN of %1$s</string>
+    <string name="admin_password">Password of %1$s</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="remove_wrong_credential">Wrong PIN or password. Try again.</string>
+    <string name="remove_throttled">Too many tries. Try again in %1$d seconds.</string>
+    <string name="remove_failed">Could not remove the user. Try again.</string>
+    <string name="remove_blocked_running">This user is still signed in. Sign out of this user first.</string>
+    <string name="remove_blocked_last_admin">This is the only admin. Make another user an admin first.</string>
+    <string name="remove_blocked_protected">This user can\'t be removed from this device.</string>
+    <string name="remove_blocked_no_approver">Sign in as an admin and remove this user in Settings.</string>
 </resources>

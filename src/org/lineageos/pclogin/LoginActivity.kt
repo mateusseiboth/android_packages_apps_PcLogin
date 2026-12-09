@@ -10,6 +10,7 @@ import java.util.function.Consumer
 import org.lineageos.pclogin.ui.LoginActions
 import org.lineageos.pclogin.ui.LoginContent
 import org.lineageos.pclogin.ui.LoginTheme
+import org.lineageos.pclogin.ui.RemovalActions
 
 /** Home screen of the headless system user: who is going to use the PC. */
 class LoginActivity : ComponentActivity() {
@@ -30,10 +31,16 @@ class LoginActivity : ComponentActivity() {
             onAddUser = viewModel::addUser,
             onStartGuest = viewModel::startGuest,
             onAccessibility = { AccessibilityLauncher.open(this) },
+            removal = RemovalActions(
+                onOpen = viewModel::openRemoval,
+                onChooseApprover = viewModel::chooseApprover,
+                onConfirm = viewModel::confirmRemoval,
+                onDismiss = viewModel::dismissRemoval,
+            ),
         )
         setContent {
             LoginTheme {
-                LoginContent(viewModel.screen, viewModel.avatars, isBlurred.value, actions)
+                LoginContent(viewModel.screen, viewModel.removal, viewModel.avatars, isBlurred.value, actions)
             }
         }
     }
