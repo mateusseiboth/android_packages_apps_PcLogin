@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ekran logowania</string>
+    <string name="add_user">Dodaj użytkownika</string>
+    <string name="use_as_guest">Zaloguj się jako gość</string>
+    <string name="accessibility">Ustawienia dostępności</string>
+    <string name="new_user_name">Nowy użytkownik</string>
+    <string name="guest_name">Gość</string>
+    <string name="unnamed_user">Użytkownik</string>
+    <string name="sign_in_as">Zaloguj się jako %1$s</string>
+    <string name="signing_in">Logowanie</string>
+    <string name="sign_in_failed">Nie udało się zalogować. Spróbuj ponownie.</string>
+    <string name="create_failed">Nie udało się dodać użytkownika. Spróbuj ponownie.</string>
+</resources>
