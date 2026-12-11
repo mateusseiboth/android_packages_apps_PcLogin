@@ -18,6 +18,12 @@ interface UserDirectory {
     fun createGuest(name: String): Int?
 
     fun removeUser(userId: Int)
+
+    /** Whether the screen reader is on for the login screen itself (the headless system user). */
+    fun isScreenReaderOn(): Boolean
+
+    /** Turns the screen reader on for [userId] too, keeping its other services. */
+    fun carryScreenReaderTo(userId: Int)
 }
 
 /** Names given to users created from the login screen, in the device's language. */

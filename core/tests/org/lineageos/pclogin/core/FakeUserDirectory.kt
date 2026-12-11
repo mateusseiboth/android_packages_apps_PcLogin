@@ -16,6 +16,9 @@ class FakeUserDirectory(
     var isCreationRefused = false
     val switches = mutableListOf<Int>()
     val removed = mutableListOf<Int>()
+
+    /** Users with the screen reader on; 0 is the login screen itself. */
+    val readerOn = mutableSetOf<Int>()
     private var nextId = 100
 
     override fun listUsers(): List<LoginUser> = users.toList()
@@ -30,6 +33,12 @@ class FakeUserDirectory(
     override fun createUser(name: String): Int? = addUser(name, UserKind.FULL)
 
     override fun createGuest(name: String): Int? = addUser(name, UserKind.GUEST)
+
+    override fun isScreenReaderOn(): Boolean = 0 in readerOn
+
+    override fun carryScreenReaderTo(userId: Int) {
+        readerOn += userId
+    }
 
     override fun removeUser(userId: Int) {
         removed += userId

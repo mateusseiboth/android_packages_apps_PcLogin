@@ -7,17 +7,20 @@ import android.provider.Settings
 import android.text.TextUtils
 
 /**
- * The screen reader turned on at the login screen (user 0) must already be talking in the user who
- * signs in. Before the switch, the shortcut target (config_defaultAccessibilityService) is added to
- * that user's enabled services when user 0 has it enabled. Other services and a reader the user
- * already has stay as they are.
+ * Reads the screen reader of the login screen (user 0) and adds the shortcut target
+ * (config_defaultAccessibilityService) to a user's enabled services. Other services stay as they
+ * are. LoginController decides who gets it.
  */
 object ScreenReaderCarryOver {
 
-    fun apply(context: Context, userId: Int) {
+    fun isOnForLogin(context: Context): Boolean {
+        val target = readTarget(context) ?: return false
+        return isEnabled(readEnabled(context, UserHandle.USER_SYSTEM), target)
+    }
+
+    fun addTo(context: Context, userId: Int) {
         val target = readTarget(context) ?: return
         val resolver = context.contentResolver
-        if (!isEnabled(readEnabled(context, UserHandle.USER_SYSTEM), target)) return
         val enabled = readEnabled(context, userId)
         if (!isEnabled(enabled, target)) {
             val merged = if (enabled.isEmpty()) target else "$enabled:$target"

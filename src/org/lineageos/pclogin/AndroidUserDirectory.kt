@@ -41,10 +41,11 @@ class AndroidUserDirectory(private val context: Context) : UserDirectory, UserRe
         canAddGuest = userManager.canAddMoreUsers(UserManager.USER_TYPE_FULL_GUEST),
     )
 
-    override fun switchTo(userId: Int): Boolean {
-        ScreenReaderCarryOver.apply(context, userId)
-        return activityManager.switchUser(UserHandle.of(userId))
-    }
+    override fun switchTo(userId: Int): Boolean = activityManager.switchUser(UserHandle.of(userId))
+
+    override fun isScreenReaderOn(): Boolean = ScreenReaderCarryOver.isOnForLogin(context)
+
+    override fun carryScreenReaderTo(userId: Int) = ScreenReaderCarryOver.addTo(context, userId)
 
     override fun createUser(name: String): Int? {
         val request = NewUserRequest.Builder()

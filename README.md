@@ -26,7 +26,7 @@ configuration of `build/make/target/product/hsu_as_login.mk`:
 - **User pods**: picture (the user's photo or the system's default picture) and name, oldest user first.
   Large pods (190dp picture) up to four users, small ones (120dp) after that. A click switches to the
   user (`ActivityManager.switchUser`); the pod shows progress until the switch.
-- **Bottom bar**: Screen reader (turns the accessibility shortcut target, BackTalk on microG, on or off, same as Ctrl+Alt+Z), Accessibility (SystemUI's accessibility quick access dialog), **Use as guest** (a new
+- **Bottom bar**: Screen reader (turns the accessibility shortcut target, BackTalk on microG, on or off, same as Ctrl+Alt+Z; whoever turns it on during a visit to this screen, or is created here while it talks, keeps it after signing in), Accessibility (SystemUI's accessibility quick access dialog), **Use as guest** (a new
   guest, removed when it signs out) and **Add user** (a full user named "New user", who goes through
   the setup wizard).
 - Add user and Use as guest are hidden when the device has a single user, when a policy or the system
