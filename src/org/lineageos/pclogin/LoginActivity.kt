@@ -30,6 +30,7 @@ class LoginActivity : ComponentActivity() {
             onChoose = viewModel::choose,
             onAddUser = viewModel::addUser,
             onStartGuest = viewModel::startGuest,
+            onScreenReader = { AccessibilityLauncher.toggleScreenReader(this) },
             onAccessibility = { AccessibilityLauncher.open(this) },
             removal = RemovalActions(
                 onOpen = viewModel::openRemoval,

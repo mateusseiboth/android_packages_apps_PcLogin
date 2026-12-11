@@ -30,6 +30,7 @@ class LoginActions(
     val onChoose: (Int) -> Unit,
     val onAddUser: () -> Unit,
     val onStartGuest: () -> Unit,
+    val onScreenReader: () -> Unit,
     val onAccessibility: () -> Unit,
     val removal: RemovalActions,
 )

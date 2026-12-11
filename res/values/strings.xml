@@ -4,6 +4,7 @@
     <string name="add_user">Add user</string>
     <string name="use_as_guest">Use as guest</string>
     <string name="accessibility">Accessibility</string>
+    <string name="screen_reader">Screen reader on or off</string>
     <!-- Name of a user added from the login screen, until the user changes it. -->
     <string name="new_user_name">New user</string>
     <string name="guest_name">Guest</string>

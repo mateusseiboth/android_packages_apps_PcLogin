@@ -4,6 +4,7 @@
     <string name="add_user">Adicionar usuário</string>
     <string name="use_as_guest">Usar como convidado</string>
     <string name="accessibility">Acessibilidade</string>
+    <string name="screen_reader">Ligar ou desligar o leitor de tela</string>
     <string name="new_user_name">Novo usuário</string>
     <string name="guest_name">Convidado</string>
     <string name="unnamed_user">Usuário</string>

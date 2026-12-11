@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -28,7 +29,7 @@ import org.lineageos.pclogin.core.LoginScreen
 
 private val BUTTON_PADDING = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
 
-/** Bottom bar: accessibility, then "Use as guest" and "Add user" when the device offers them. */
+/** Bottom bar: screen reader, accessibility, then "Use as guest" and "Add user" when the device offers them. */
 @Composable
 fun LoginBar(screen: LoginScreen, actions: LoginActions, modifier: Modifier = Modifier) {
     val isIdle = screen.busy == null
@@ -37,6 +38,10 @@ fun LoginBar(screen: LoginScreen, actions: LoginActions, modifier: Modifier = Mo
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val screenReader = stringResource(R.string.screen_reader)
+        FilledTonalIconButton(onClick = actions.onScreenReader, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Outlined.RecordVoiceOver, contentDescription = screenReader)
+        }
         val accessibility = stringResource(R.string.accessibility)
         FilledTonalIconButton(onClick = actions.onAccessibility, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Outlined.AccessibilityNew, contentDescription = accessibility)
