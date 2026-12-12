@@ -13,10 +13,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.lineageos.pclogin.core.LoginController
 import org.lineageos.pclogin.core.LoginScreen
 import org.lineageos.pclogin.core.NewUserNames
+import org.lineageos.pclogin.core.PowerAction
 import org.lineageos.pclogin.core.RemovalController
 import org.lineageos.pclogin.core.RemovalScreen
 
-/** Runs [LoginController] and [RemovalController] on one background thread and follows user changes. */
+/**
+ * Runs [LoginController] and [RemovalController] on one background thread and follows user changes;
+ * also the keyboard layout, the accessibility switches and the power menu of the login screen.
+ */
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -24,10 +28,15 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     val screen: StateFlow<LoginScreen> = state.asStateFlow()
     private val removalState = MutableStateFlow(RemovalScreen())
     val removal: StateFlow<RemovalScreen> = removalState.asStateFlow()
+    private val keyboardState = MutableStateFlow(KeyboardState())
+    val keyboard: StateFlow<KeyboardState> = keyboardState.asStateFlow()
 
     val avatars = UserAvatars(application)
+    val accessibility = AccessibilityToggles(application)
 
-    private val directory = AndroidUserDirectory(application)
+    private val keyboards = KeyboardLayouts(application)
+    private val power = PowerControl(application)
+    private val directory = AndroidUserDirectory(application, keyboards)
 
     private val controller = LoginController(
         directory = directory,
@@ -56,13 +65,37 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     fun start() = run {
         controller.start()
         removalController.refresh()
+        keyboardState.value = keyboards.read()
     }
 
+    fun select(userId: Int) = run { controller.select(userId) }
+
+    fun selectGuest() = run(controller::selectGuest)
+
+    fun back() = run(controller::back)
+
     fun choose(userId: Int) = run { controller.choose(userId) }
+
+    /** Checks [secret] on the worker thread. */
+    fun submit(secret: String) = run { controller.submit(secret) }
 
     fun addUser() = run(controller::addUser)
 
     fun startGuest() = run(controller::startGuest)
+
+    fun chooseLayout(descriptor: String) = run {
+        keyboards.choose(descriptor)
+        controller.noteKeyboardLayoutChanged()
+        keyboardState.value = keyboards.read()
+    }
+
+    fun chooseLanguage(hashCode: Int) = run {
+        keyboards.chooseLanguage(hashCode)
+        controller.noteKeyboardLayoutChanged()
+        keyboardState.value = keyboards.read()
+    }
+
+    fun runPower(action: PowerAction) = run { power.run(action) }
 
     fun openRemoval(userId: Int) = run { removalController.open(userId) }
 
@@ -74,6 +107,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         getApplication<Application>().unregisterReceiver(userChanges)
+        accessibility.close()
         worker.shutdown()
     }
 
@@ -85,11 +119,14 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     private fun run(action: () -> Unit) = worker.execute(action)
 
     private companion object {
+        /** Users added, removed, renamed, switched to, and sessions starting or ending (card status). */
         val USER_CHANGE_ACTIONS = listOf(
             Intent.ACTION_USER_ADDED,
             Intent.ACTION_USER_REMOVED,
             Intent.ACTION_USER_INFO_CHANGED,
             Intent.ACTION_USER_SWITCHED,
+            Intent.ACTION_USER_STARTED,
+            Intent.ACTION_USER_STOPPED,
         )
     }
 }

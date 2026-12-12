@@ -1,7 +1,7 @@
 package org.lineageos.pclogin.core
 
 /** The device's users, as the login screen reads and changes them. Calls may block. */
-interface UserDirectory {
+interface UserDirectory : UserLocks {
     val currentUserId: Int
 
     fun listUsers(): List<LoginUser>
@@ -24,6 +24,9 @@ interface UserDirectory {
 
     /** Turns the screen reader on for [userId] too, keeping its other services. */
     fun carryScreenReaderTo(userId: Int)
+
+    /** Gives [userId] the keyboard layout the login screen uses now. */
+    fun carryKeyboardLayoutTo(userId: Int)
 }
 
 /** Names given to users created from the login screen, in the device's language. */

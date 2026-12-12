@@ -4,11 +4,38 @@ package org.lineageos.pclogin.core
 sealed interface Busy {
     data class SigningIn(val userId: Int) : Busy
 
+    /** The system checks the PIN or password typed for [userId]. */
+    data class Checking(val userId: Int) : Busy
+
     data object Creating : Busy
 }
 
 /** Why the last action did not go through. */
 enum class LoginMessage { SIGN_IN_FAILED, CREATE_FAILED }
+
+/** Why the PIN or password typed in the sign in panel was refused. */
+sealed interface SignInError {
+    data object Wrong : SignInError
+
+    /** Too many wrong tries: the next one is accepted after [seconds]. */
+    data class Throttled(val seconds: Long) : SignInError
+}
+
+/** The sign in panel a card opens: a user's, or the guest's. */
+sealed interface Panel {
+    /**
+     * [user] signs in with [credential]. [attempt] counts the refused tries, so the screen reacts to
+     * each one, even when the error is the same.
+     */
+    data class Account(
+        val user: LoginUser,
+        val credential: CredentialKind,
+        val error: SignInError? = null,
+        val attempt: Int = 0,
+    ) : Panel
+
+    data object Guest : Panel
+}
 
 /** Everything the login screen draws. */
 data class LoginScreen(
@@ -18,10 +45,14 @@ data class LoginScreen(
     val guest: Availability = Availability.HIDDEN,
     val busy: Busy? = null,
     val message: LoginMessage? = null,
+    /** Users whose session runs: their card says so, and shutting down asks first. */
+    val runningIds: Set<Int> = emptySet(),
+    val panel: Panel? = null,
 )
 
 /**
- * The login screen's flow: show the users, sign one in, or add a user or a guest and sign it in.
+ * The login screen's flow: show the users, open a user's sign in panel, check the PIN or password
+ * and sign the user in, or add a user or a guest and sign it in.
  *
  * Calls block on [directory]; run them off the main thread, one at a time. Every new screen goes to
  * [publish].
@@ -35,25 +66,62 @@ class LoginController(
 
     /** The reader's state when this visit to the login screen began; null before the first start. */
     private var isReaderOnAtVisitStart: Boolean? = null
+    private var isLayoutChangedThisVisit = false
     private var isAway = false
 
     /** The screen came to the front: clean up old guests and show the users again. */
     fun start() {
         val users = directory.listUsers()
         LoginRoster.staleGuests(users, directory.currentUserId).forEach(directory::removeUser)
-        if (isReaderOnAtVisitStart == null) isReaderOnAtVisitStart = directory.isScreenReaderOn()
-        show(read().copy(busy = null))
+        if (isReaderOnAtVisitStart == null) beginVisit()
+        show(read())
     }
 
     /** The users changed: show them again, without stopping a sign in in progress. */
     fun refresh() {
         followVisit()
-        show(read().copy(busy = screen.busy, message = screen.message))
+        val next = read()
+        show(next.copy(busy = screen.busy, message = screen.message, panel = refreshPanel(next.users)))
     }
 
+    /** A card was picked: its panel opens, with the PIN or password field the user needs. */
+    fun select(userId: Int) {
+        if (screen.busy != null) return
+        val user = screen.users.firstOrNull { it.id == userId } ?: return
+        show(screen.copy(panel = Panel.Account(user, directory.readCredentialKind(userId)), message = null))
+    }
+
+    fun selectGuest() {
+        if (screen.busy != null || screen.guest != Availability.SHOWN) return
+        show(screen.copy(panel = Panel.Guest, message = null))
+    }
+
+    /** Back to the cards. */
+    fun back() {
+        if (screen.busy != null) return
+        show(screen.copy(panel = null, message = null))
+    }
+
+    /** Signs [userId] in without a check here: no lock, or the user's lock screen asks for it. */
     fun choose(userId: Int) {
         if (screen.busy != null) return
         signIn(userId, isNew = false)
+    }
+
+    /** Checks [secret] for the open panel's user, then signs the user in. */
+    fun submit(secret: CharSequence) {
+        val panel = (screen.panel as? Panel.Account)?.takeIf { screen.busy == null } ?: return
+        if (panel.credential !in TYPED_CREDENTIALS) return choose(panel.user.id)
+        if (secret.isEmpty()) return
+        show(screen.copy(busy = Busy.Checking(panel.user.id), message = null))
+        val check = directory.checkCredential(panel.user.id, panel.credential, secret)
+        val error = CHECK_ERRORS.getValue(check::class.java)(check) ?: return signIn(panel.user.id, isNew = false)
+        show(screen.copy(busy = null, panel = panel.copy(error = error, attempt = panel.attempt + 1)))
+    }
+
+    /** The login screen's keyboard layout changed: who signs in during this visit takes it. */
+    fun noteKeyboardLayoutChanged() {
+        isLayoutChangedThisVisit = true
     }
 
     fun addUser() {
@@ -74,6 +142,7 @@ class LoginController(
     private fun signIn(userId: Int, isNew: Boolean) {
         show(screen.copy(busy = Busy.SigningIn(userId), message = null))
         if (shouldCarryReader(isNew)) directory.carryScreenReaderTo(userId)
+        if (isNew || isLayoutChangedThisVisit) directory.carryKeyboardLayoutTo(userId)
         if (!directory.switchTo(userId)) fail(LoginMessage.SIGN_IN_FAILED)
     }
 
@@ -90,12 +159,24 @@ class LoginController(
         if (!isHere) isAway = true
         if (isHere && isAway) {
             isAway = false
-            isReaderOnAtVisitStart = directory.isScreenReaderOn()
+            beginVisit()
         }
     }
 
+    private fun beginVisit() {
+        isReaderOnAtVisitStart = directory.isScreenReaderOn()
+        isLayoutChangedThisVisit = false
+    }
+
+    /** The open panel, with its user as it is now; closed when that user is gone. */
+    private fun refreshPanel(users: List<LoginUser>): Panel? {
+        val panel = screen.panel as? Panel.Account ?: return screen.panel
+        val user = users.firstOrNull { it.id == panel.user.id } ?: return null
+        return panel.copy(user = user)
+    }
+
     private fun fail(message: LoginMessage) {
-        show(read().copy(message = message))
+        show(read().copy(message = message, panel = screen.panel))
     }
 
     private fun read(): LoginScreen {
@@ -106,6 +187,7 @@ class LoginController(
             podSize = PodSize.forCount(users.size),
             newUser = AdditionRules.forNewUser(context),
             guest = AdditionRules.forGuest(context),
+            runningIds = users.filter { directory.isRunning(it.id) }.map { it.id }.toSet(),
         )
     }
 
@@ -116,3 +198,13 @@ class LoginController(
 }
 
 private const val SYSTEM_USER_ID = 0
+
+/** The locks typed in the sign in panel; without a lock, or with a pattern, the panel only signs in. */
+private val TYPED_CREDENTIALS = setOf(CredentialKind.PIN, CredentialKind.PASSWORD)
+
+/** What the panel shows for each answer of the system; null signs the user in. */
+private val CHECK_ERRORS: Map<Class<out CredentialCheck>, (CredentialCheck) -> SignInError?> = mapOf(
+    CredentialCheck.Matched::class.java to { _ -> null },
+    CredentialCheck.Wrong::class.java to { _ -> SignInError.Wrong },
+    CredentialCheck.Throttled::class.java to { check -> SignInError.Throttled((check as CredentialCheck.Throttled).seconds) },
+)

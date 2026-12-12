@@ -13,6 +13,9 @@ import android.text.TextUtils
  */
 object ScreenReaderCarryOver {
 
+    /** Whether the device names a screen reader for the accessibility shortcut. */
+    fun isOffered(context: Context): Boolean = readTarget(context) != null
+
     fun isOnForLogin(context: Context): Boolean {
         val target = readTarget(context) ?: return false
         return isEnabled(readEnabled(context, UserHandle.USER_SYSTEM), target)

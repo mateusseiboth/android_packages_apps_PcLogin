@@ -4,7 +4,7 @@
     <string name="add_user">Add user</string>
     <string name="use_as_guest">Use as guest</string>
     <string name="accessibility">Accessibility</string>
-    <string name="screen_reader">Screen reader on or off</string>
+    <string name="screen_reader">Screen reader</string>
     <!-- Name of a user added from the login screen, until the user changes it. -->
     <string name="new_user_name">New user</string>
     <string name="guest_name">Guest</string>
@@ -34,4 +34,42 @@
     <string name="remove_blocked_last_admin">This is the only admin. Make another user an admin first.</string>
     <string name="remove_blocked_protected">This user can\'t be removed from this device.</string>
     <string name="remove_blocked_no_approver">Sign in as an admin and remove this user in Settings.</string>
+    <!-- Grid, sign in panel and toolbar. -->
+    <string name="choose_account">Choose an account</string>
+    <string name="session_open">Session open</string>
+    <string name="add_short">Add</string>
+    <string name="temporary_session">Temporary session</string>
+    <string name="guest_note">Files and history are deleted when the session ends.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_in_as_guest">Sign in as guest</string>
+    <string name="back">Back</string>
+    <string name="continue_sign_in">Continue</string>
+    <string name="password">Password</string>
+    <string name="pin">PIN</string>
+    <string name="type_password">Type your password</string>
+    <string name="type_pin">Type your PIN</string>
+    <string name="pattern_note">Draw your pattern on the next screen.</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="wrong_password">Wrong password. Try again.</string>
+    <string name="wrong_pin">Wrong PIN. Try again.</string>
+    <string name="sign_in_throttled">Too many tries. Try again in %1$d seconds.</string>
+    <string name="caps_lock_on">Caps Lock is on</string>
+    <string name="keyboard_layout">Keyboard layout</string>
+    <string name="keyboard_layout_current">Keyboard layout: %1$s</string>
+    <string name="more_layouts">More layouts</string>
+    <string name="keyboard_language">Keyboard language</string>
+    <string name="on_screen_keyboard">On-screen keyboard</string>
+    <string name="magnifier">Magnifier</string>
+    <string name="large_text">Large text</string>
+    <string name="high_contrast">High contrast</string>
+    <string name="accessibility_settings">Accessibility settings</string>
+    <string name="power">Power</string>
+    <string name="suspend">Sleep</string>
+    <string name="restart">Restart</string>
+    <string name="shut_down">Shut down</string>
+    <string name="confirm_restart">Restart the computer?</string>
+    <string name="confirm_shut_down">Shut down the computer?</string>
+    <string name="confirm_session_open">The session of %1$s is open. Unsaved work will be lost.</string>
+    <string name="confirm_sessions_open">Some sessions are open. Unsaved work will be lost.</string>
 </resources>

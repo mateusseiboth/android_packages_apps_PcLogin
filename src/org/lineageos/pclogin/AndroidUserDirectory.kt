@@ -21,7 +21,10 @@ import org.lineageos.pclogin.core.UserRemoval
  * [UserDirectory] and [UserRemoval] over UserManager, ActivityManager and the lock settings service.
  * Runs as the headless system user.
  */
-class AndroidUserDirectory(private val context: Context) : UserDirectory, UserRemoval {
+class AndroidUserDirectory(
+    private val context: Context,
+    private val keyboards: KeyboardLayouts,
+) : UserDirectory, UserRemoval {
 
     private val userManager = context.getSystemService(UserManager::class.java)
     private val activityManager = context.getSystemService(ActivityManager::class.java)
@@ -46,6 +49,8 @@ class AndroidUserDirectory(private val context: Context) : UserDirectory, UserRe
     override fun isScreenReaderOn(): Boolean = ScreenReaderCarryOver.isOnForLogin(context)
 
     override fun carryScreenReaderTo(userId: Int) = ScreenReaderCarryOver.addTo(context, userId)
+
+    override fun carryKeyboardLayoutTo(userId: Int) = keyboards.carryTo(userId)
 
     override fun createUser(name: String): Int? {
         val request = NewUserRequest.Builder()
@@ -73,8 +78,9 @@ class AndroidUserDirectory(private val context: Context) : UserDirectory, UserRe
         CREDENTIAL_KINDS[lockPatternUtils.getCredentialTypeForUser(userId)] ?: CredentialKind.OTHER
 
     /**
-     * The same check as the lock screen's, with its throttling. A match also unlocks the admin's
-     * storage, as signing in would.
+     * The same check as the lock screen's, with its throttling. A match also unlocks the user's
+     * storage, as signing in does, and lets the switch right after it skip the user's lock screen
+     * once (the lock settings service's login verification).
      */
     override fun checkCredential(userId: Int, kind: CredentialKind, secret: CharSequence): CredentialCheck =
         CREDENTIAL_FACTORIES.getValue(kind)(secret).use { credential ->

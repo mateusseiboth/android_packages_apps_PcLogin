@@ -35,6 +35,15 @@ class FakeUserDirectory(
 
     override fun carryScreenReaderTo(userId: Int) = Unit
 
+    override fun carryKeyboardLayoutTo(userId: Int) = Unit
+
+    override fun isRunning(userId: Int): Boolean = false
+
+    override fun readCredentialKind(userId: Int): CredentialKind = CredentialKind.NONE
+
+    override fun checkCredential(userId: Int, kind: CredentialKind, secret: CharSequence): CredentialCheck =
+        CredentialCheck.Matched
+
     override fun removeUser(userId: Int) {
         removed += userId
         users.removeAll { it.id == userId }

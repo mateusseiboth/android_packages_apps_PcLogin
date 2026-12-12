@@ -16,6 +16,13 @@
     <!-- The accessibility button opens SystemUI's quick access dialog. -->
     <uses-permission
         android:name="com.android.systemui.permission.LAUNCH_ACCESSIBILITY_SHORTCUT_CHOOSER_DIALOG" />
+    <!-- Power menu: shut down and restart; sleep. -->
+    <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.DEVICE_POWER" />
+    <!-- Keyboard menu: the physical layout of the login screen, and of the user who signs in. -->
+    <uses-permission android:name="android.permission.SET_KEYBOARD_LAYOUT" />
+    <!-- Accessibility menu: large text (font scale) of the login screen. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <application
         android:label="@string/app_name"

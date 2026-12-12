@@ -65,6 +65,8 @@ fun RemoveUserDialog(dialog: RemovalDialog, actions: RemovalActions) {
     val block = dialog.block ?: return ConfirmRemovalDialog(dialog, name, actions)
     AlertDialog(
         onDismissRequest = actions.onDismiss,
+        shape = PANEL_SHAPE,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(R.string.remove_user_blocked_title, name)) },
         text = { Text(stringResource(BLOCK_MESSAGES.getValue(block))) },
         confirmButton = {
@@ -86,6 +88,8 @@ private fun ConfirmRemovalDialog(dialog: RemovalDialog, name: String, actions: R
     }
     AlertDialog(
         onDismissRequest = actions.onDismiss,
+        shape = PANEL_SHAPE,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(R.string.remove_user_title, name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -148,6 +152,7 @@ private fun CredentialInput(
     val focus = remember { FocusRequester() }
     OutlinedSecureTextField(
         state = secret,
+        shape = TILE_SHAPE,
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
         enabled = !dialog.isWorking,
         label = { Text(stringResource(field.label, displayName(approver.user))) },
