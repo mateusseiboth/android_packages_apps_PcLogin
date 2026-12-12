@@ -45,7 +45,10 @@ lock screen's bouncer.
     outlines and confirms at the sixth digit, as `PinShapeHintingView`; after five wrong PINs it stops
     confirming by itself. Digits come from the physical keyboard (row and numeric pad), Backspace
     deletes, Enter confirms. The bouncer's number pad (round 72dp keys that square a little while
-    pressed) shows when there is no physical keyboard or the row is touched. The screen reader hears
+    pressed) shows when there is no physical keyboard or the row is touched. When the user turned on
+    LineageOS's "scramble PIN layout" (`lockscreen_scramble_pin_layout`, read for that user from the
+    Lineage settings provider), the pad's digits come in a new order each time the panel opens, as
+    `KeyguardPINView.updatePinScrambling` does. The screen reader hears
     "PIN of Ana, 3 digits typed", never the digits.
   - **Pattern**: the framework's `LockPatternView`, set up as `KeyguardPatternViewController` does,
     with the user's LineageOS options read as the keyguard reads them (`LockPatternUtils`:

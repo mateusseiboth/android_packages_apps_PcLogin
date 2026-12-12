@@ -45,6 +45,8 @@ class FakeUserDirectory(
 
     override fun readAutoConfirmLength(userId: Int): Int? = null
 
+    override fun isPinPadScrambled(userId: Int): Boolean = false
+
     override fun checkCredential(userId: Int, kind: CredentialKind, secret: CharSequence): CredentialCheck =
         CredentialCheck.Matched
 

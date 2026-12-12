@@ -36,6 +36,8 @@ sealed interface Panel {
         val pattern: PatternLook? = null,
         /** The PIN length that confirms by itself, for a PIN with automatic confirmation. */
         val autoConfirmLength: Int? = null,
+        /** The number pad's digits in a new random order, as the user's lock screen shows them. */
+        val isPadScrambled: Boolean = false,
     ) : Panel
 
     data object Guest : Panel
@@ -98,6 +100,7 @@ class LoginController(
             credential = credential,
             pattern = directory.readPatternLook(userId).takeIf { credential == CredentialKind.PATTERN },
             autoConfirmLength = directory.readAutoConfirmLength(userId).takeIf { credential == CredentialKind.PIN },
+            isPadScrambled = credential == CredentialKind.PIN && directory.isPinPadScrambled(userId),
         )
         show(screen.copy(panel = panel, message = null))
     }

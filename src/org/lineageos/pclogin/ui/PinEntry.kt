@@ -177,6 +177,7 @@ fun PinEntry(lock: LockEntry) {
     LaunchedEffect(panel.user.id, isLocked) { runCatching { lock.focus.requestFocus() } }
     isPadShown.takeIf { it }?.let {
         NumPad(
+            digits = rememberPadDigits(panel.user.id, panel.isPadScrambled),
             isEnabled = !isLocked,
             onDigit = append,
             onDelete = delete,
@@ -306,20 +307,32 @@ private fun HintSlot(isFilled: Boolean, shape: Int, shapes: BouncerShapes) {
     Shape(id, isPlayed = isFilled || wasFilled, shapes = shapes)
 }
 
+/** The keys 1 to 9 and then 0, in the pad's order (KeyguardPINView's mNumbers). */
+private val PAD_DIGITS = "1234567890".toList()
+
+/**
+ * The digits of the pad's ten keys. Scrambled, as KeyguardPINView.updatePinScrambling does it
+ * when the user turned on LineageOS's "scramble PIN layout": a new order each time the panel opens,
+ * so the login screen never shows where this person's PIN sits on a fixed pad.
+ */
+@Composable
+private fun rememberPadDigits(userId: Int, isScrambled: Boolean): List<Char> =
+    remember(userId, isScrambled) { PAD_DIGITS.shuffled().takeIf { isScrambled } ?: PAD_DIGITS }
+
 /** The bouncer's number pad: three columns, delete and enter on the last row. */
 @Composable
-private fun NumPad(isEnabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit, onEnter: (() -> Unit)?) {
+private fun NumPad(digits: List<Char>, isEnabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit, onEnter: (() -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
         val size = minOf(KEY_SIZE, (maxWidth - KEY_GAP * 2) / 3)
         Column(verticalArrangement = Arrangement.spacedBy(KEY_GAP)) {
-            listOf("123", "456", "789").forEach { row ->
+            digits.take(9).chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
                     row.forEach { digit -> DigitKey(digit, size, isEnabled) { onDigit(digit) } }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
                 ActionKey(Icons.AutoMirrored.Rounded.Backspace, stringResource(R.string.delete_digit), size, isEnabled, onDelete)
-                DigitKey('0', size, isEnabled) { onDigit('0') }
+                DigitKey(digits.last(), size, isEnabled) { onDigit(digits.last()) }
                 onEnter?.let { ActionKey(Icons.AutoMirrored.Rounded.KeyboardTab, stringResource(R.string.sign_in), size, isEnabled, it) }
                     ?: Box(Modifier.size(size))
             }

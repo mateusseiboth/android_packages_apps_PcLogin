@@ -3,9 +3,11 @@ package org.lineageos.pclogin
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.UserInfo
+import android.os.Bundle
 import android.os.NewUserRequest
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.Settings
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockscreenCredential
 import com.android.internal.widget.VerifyCredentialResponse
@@ -106,6 +108,21 @@ class AndroidUserDirectory(
     }
 
     /**
+     * LineageOS's "scramble PIN layout" of [userId] (LineageSettings.System
+     * LOCKSCREEN_PIN_SCRAMBLE_LAYOUT, 1 = on), read from the Lineage settings provider the way
+     * LineageSettings.System.getIntForUser does, without linking the Lineage SDK.
+     */
+    override fun isPinPadScrambled(userId: Int): Boolean = try {
+        val extras = Bundle().apply { putInt(LINEAGE_USER_KEY, userId) }
+        context.contentResolver.call(LINEAGE_SETTINGS, LINEAGE_GET_SYSTEM, PIN_SCRAMBLE_LAYOUT, extras)
+            ?.getString(Settings.NameValueTable.VALUE) == SCRAMBLED
+    } catch (e: IllegalArgumentException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    /**
      * The credential of each kind entered on the login screen. A pattern is rebuilt from its
      * serialized dots with the user's grid size and checked as the lock screen checks it
      * (LockscreenCredential.createPattern with that size): a 4x4 pattern read as 3x3 never matches.
@@ -161,6 +178,13 @@ class AndroidUserDirectory(
             LockPatternUtils.CREDENTIAL_TYPE_PASSWORD to CredentialKind.PASSWORD,
             LockPatternUtils.CREDENTIAL_TYPE_PATTERN to CredentialKind.PATTERN,
         )
+
+        /** lineageos.providers.LineageSettings: its provider, call method and user key. */
+        const val LINEAGE_SETTINGS = "lineagesettings"
+        const val LINEAGE_GET_SYSTEM = "GET_system"
+        const val LINEAGE_USER_KEY = "_user"
+        const val PIN_SCRAMBLE_LAYOUT = "lockscreen_scramble_pin_layout"
+        const val SCRAMBLED = "1"
 
         /** The lock screen's MIN_FAILED_PIN_ATTEMPTS. */
         const val AUTO_CONFIRM_MAX_FAILURES = 5

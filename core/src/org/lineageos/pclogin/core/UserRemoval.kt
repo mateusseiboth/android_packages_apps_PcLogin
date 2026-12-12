@@ -34,6 +34,9 @@ interface UserLocks {
      */
     fun readAutoConfirmLength(userId: Int): Int?
 
+    /** Whether the user's lock screen scrambles the digits of its number pad (LineageOS option). */
+    fun isPinPadScrambled(userId: Int): Boolean
+
     /**
      * Checks [secret] against [userId]'s lock screen PIN, password or pattern; [kind] says which
      * one. A pattern comes serialized as the lock screen does it, one character per dot. A match
