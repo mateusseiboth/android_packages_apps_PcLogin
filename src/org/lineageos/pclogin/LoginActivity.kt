@@ -35,7 +35,6 @@ class LoginActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = viewModel.back()
         })
-        hideSystemBars()
         val actions = buildActions()
         val states = LoginStates(viewModel.screen, viewModel.removal, viewModel.keyboard, viewModel.accessibility.toggles, viewModel.wallpaper)
         setContent {
@@ -47,6 +46,9 @@ class LoginActivity : ComponentActivity() {
                 }
             }
         }
+        // After setContent: the window has no decor view before it, and its insets controller
+        // throws without one.
+        hideSystemBars()
     }
 
     override fun onStart() {
