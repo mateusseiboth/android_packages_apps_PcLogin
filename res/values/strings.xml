@@ -48,7 +48,6 @@
     <string name="pin">PIN</string>
     <string name="type_password">Type your password</string>
     <string name="type_pin">Type your PIN</string>
-    <string name="pattern_note">Draw your pattern on the next screen.</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
     <string name="wrong_password">Wrong password. Try again.</string>
@@ -72,4 +71,14 @@
     <string name="confirm_shut_down">Shut down the computer?</string>
     <string name="confirm_session_open">The session of %1$s is open. Unsaved work will be lost.</string>
     <string name="confirm_sessions_open">Some sessions are open. Unsaved work will be lost.</string>
+    <string name="pin_of">PIN of %1$s</string>
+    <string name="pattern_of">Pattern of %1$s</string>
+    <string name="draw_pattern">Draw your pattern</string>
+    <string name="wrong_pattern">Wrong pattern. Try again.</string>
+    <string name="delete_digit">Delete</string>
+    <!-- The PIN row, for screen readers: how many digits, never which. -->
+    <plurals name="pin_digits_typed">
+        <item quantity="one">%1$d digit typed</item>
+        <item quantity="other">%1$d digits typed</item>
+    </plurals>
 </resources>

@@ -58,25 +58,34 @@ import org.lineageos.pclogin.core.SignInError
 /** Width of the sign in panel. */
 val PANEL_WIDTH = 400.dp
 
-/** The field of a lock typed in the panel: its label, the line under the name, the keyboard and the error. */
-private class TypedLock(
-    @StringRes val label: Int,
-    @StringRes val prompt: Int,
-    @StringRes val wrong: Int,
-    val keyboard: KeyboardType,
+/** The line under the name: what to enter, for each lock entered in the panel. */
+private val PROMPTS = mapOf(
+    CredentialKind.PIN to R.string.type_pin,
+    CredentialKind.PASSWORD to R.string.type_password,
+    CredentialKind.PATTERN to R.string.draw_pattern,
 )
 
-private val CREDENTIAL_FIELDS = mapOf(
-    CredentialKind.PIN to TypedLock(R.string.pin, R.string.type_pin, R.string.wrong_pin, KeyboardType.NumberPassword),
-    CredentialKind.PASSWORD to TypedLock(
-        R.string.password, R.string.type_password, R.string.wrong_password, KeyboardType.Password,
-    ),
+/** How each lock is entered: the lock screen's PIN and pattern, the setup's password field. */
+private val ENTRIES: Map<CredentialKind, @Composable (LockEntry) -> Unit> = mapOf(
+    CredentialKind.PIN to { PinEntry(it) },
+    CredentialKind.PATTERN to { PatternEntry(it) },
+    CredentialKind.PASSWORD to { PasswordEntry(it) },
 )
 
-/** The button of a panel without a field: no lock signs in, a pattern goes on to the lock screen. */
+/** The button of a panel without an entry: no lock signs in, an unknown lock goes on to the lock screen. */
 private val DIRECT_BUTTONS = mapOf(
     CredentialKind.NONE to R.string.sign_in,
     CredentialKind.OTHER to R.string.continue_sign_in,
+)
+
+/** What every lock entry needs from the panel. */
+class LockEntry(
+    val panel: Panel.Account,
+    val name: String,
+    val isChecking: Boolean,
+    val message: LoginMessage?,
+    val actions: LoginActions,
+    val focus: FocusRequester,
 )
 
 private val MESSAGES = mapOf(
@@ -101,16 +110,16 @@ fun PanelBody(panel: Panel, screen: LoginScreen, avatars: UserAvatars, actions: 
 
 @Composable
 private fun AccountBody(panel: Panel.Account, screen: LoginScreen, avatars: UserAvatars, actions: LoginActions, entry: FocusRequester) {
-    val field = CREDENTIAL_FIELDS[panel.credential]
     val status = stringResource(R.string.session_open).takeIf { panel.user.id in screen.runningIds }
+    val name = panel.user.name ?: stringResource(R.string.unnamed_user)
     PanelHeader(
-        name = panel.user.name ?: stringResource(R.string.unnamed_user),
+        name = name,
         avatar = { Avatar(panel.user.id, 64.dp, avatars) },
-        line = { PanelLine(status, field?.prompt ?: R.string.pattern_note.takeIf { panel.credential == CredentialKind.OTHER }) },
+        line = { PanelLine(status, PROMPTS[panel.credential]) },
     )
     val isChecking = screen.busy is Busy.Checking || screen.busy is Busy.SigningIn
-    field?.let { CredentialEntry(panel, it, isChecking, screen.message, actions, entry) }
-        ?: DirectEntry(panel, isChecking, screen.message, actions, entry)
+    val lock = LockEntry(panel, name, isChecking, screen.message, actions, entry)
+    ENTRIES[panel.credential]?.let { it(lock) } ?: DirectEntry(panel, isChecking, screen.message, actions, entry)
 }
 
 @Composable
@@ -157,16 +166,14 @@ private fun PanelLine(status: String?, @StringRes prompt: Int?) {
     Text(stringResource(prompt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** The PIN or password field of the setup's lock page, with show and hide, Caps Lock and errors. */
+/** The password field of the setup's lock page, with show and hide, Caps Lock and errors. */
 @Composable
-private fun CredentialEntry(
-    panel: Panel.Account,
-    field: TypedLock,
-    isChecking: Boolean,
-    message: LoginMessage?,
-    actions: LoginActions,
-    entry: FocusRequester,
-) {
+private fun PasswordEntry(lock: LockEntry) {
+    val panel = lock.panel
+    val isChecking = lock.isChecking
+    val message = lock.message
+    val actions = lock.actions
+    val entry = lock.focus
     var secret by remember(panel.user.id) { mutableStateOf("") }
     var isShown by remember(panel.user.id) { mutableStateOf(false) }
     var isCapsLockOn by remember { mutableStateOf(false) }
@@ -178,7 +185,7 @@ private fun CredentialEntry(
         secret = ""
     }
     LaunchedEffect(panel.attempt) { secret = "" }
-    val error = panel.error?.let { errorText(it, field, wait) }
+    val error = panel.error?.let { errorText(it, R.string.wrong_password, wait) }
     val note = error ?: message?.let { messageText(it) } ?: stringResource(R.string.caps_lock_on).takeIf { isCapsLockOn }
     OutlinedTextField(
         value = secret,
@@ -191,12 +198,12 @@ private fun CredentialEntry(
                 false
             },
         enabled = !isLocked,
-        label = { Text(stringResource(field.label)) },
+        label = { Text(stringResource(R.string.password)) },
         singleLine = true,
         shape = TILE_SHAPE,
         isError = error != null,
         visualTransformation = mapOf(true to VisualTransformation.None, false to PasswordVisualTransformation()).getValue(isShown),
-        keyboardOptions = KeyboardOptions(keyboardType = field.keyboard, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { submit() }),
         trailingIcon = { RevealButton(isShown) { isShown = !isShown } },
         supportingText = note?.let { { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) } },
@@ -226,7 +233,7 @@ private fun DirectEntry(panel: Panel.Account, isWorking: Boolean, message: Login
 }
 
 @Composable
-private fun PanelMessage(text: String?) {
+fun PanelMessage(text: String?) {
     text ?: return
     Text(
         text,
@@ -238,8 +245,8 @@ private fun PanelMessage(text: String?) {
 
 /** Back (text) and the main action (filled), as the setup's Back and Next. */
 @Composable
-private fun PanelActions(
-    @StringRes confirm: Int,
+fun PanelActions(
+    @StringRes confirm: Int?,
     isWorking: Boolean,
     canConfirm: Boolean,
     onBack: () -> Unit,
@@ -249,6 +256,7 @@ private fun PanelActions(
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onBack, enabled = !isWorking) { Text(stringResource(R.string.back)) }
+        confirm ?: return@Row
         Button(onClick = onConfirm, enabled = canConfirm, modifier = confirmFocus?.let { Modifier.focusRequester(it) } ?: Modifier) {
             isWorking.takeIf { it }?.let {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -269,7 +277,7 @@ private fun RevealButton(isShown: Boolean, onClick: () -> Unit) {
 
 /** Seconds left before the next try; counts down after a throttled answer. */
 @Composable
-private fun rememberThrottle(panel: Panel.Account): Int {
+fun rememberThrottle(panel: Panel.Account): Int {
     var left by remember(panel.user.id) { mutableIntStateOf(0) }
     LaunchedEffect(panel.attempt) {
         left = (panel.error as? SignInError.Throttled)?.seconds?.toInt() ?: 0
@@ -281,10 +289,11 @@ private fun rememberThrottle(panel: Panel.Account): Int {
     return left
 }
 
+/** The panel's error: [wrong] for a refused PIN, password or pattern, or the wait after too many tries. */
 @Composable
-private fun errorText(error: SignInError, field: TypedLock, wait: Int): String? {
+fun errorText(error: SignInError, @StringRes wrong: Int, wait: Int): String? {
     val texts: Map<Class<out SignInError>, @Composable () -> String?> = mapOf(
-        SignInError.Wrong::class.java to { stringResource(field.wrong) },
+        SignInError.Wrong::class.java to { stringResource(wrong) },
         SignInError.Throttled::class.java to { stringResource(R.string.sign_in_throttled, wait).takeIf { wait > 0 } },
     )
     return texts.getValue(error.javaClass)()

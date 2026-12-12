@@ -37,7 +37,7 @@ class LoginActivity : ComponentActivity() {
         })
         hideSystemBars()
         val actions = buildActions()
-        val states = LoginStates(viewModel.screen, viewModel.removal, viewModel.keyboard, viewModel.accessibility.toggles)
+        val states = LoginStates(viewModel.screen, viewModel.removal, viewModel.keyboard, viewModel.accessibility.toggles, viewModel.wallpaper)
         setContent {
             val toggles by viewModel.accessibility.toggles.collectAsState()
             val look = GlassLook(isBlurred = isBlurred.value, isHighContrast = toggles[Toggle.HIGH_CONTRAST] == true)

@@ -23,13 +23,13 @@ for a in $(cd "$M" && ls -d compose/*/* lifecycle/* activity/* savedstate/* navi
   done
 done
 
-# R with the resource ids the code uses (strings, bools, dimens of res/values).
+# R with the resource ids the code uses (strings, plurals, bools, dimens of res/values).
 python3 - "$HERE/res/values" "$WORK/gen/R.kt" <<'PY'
 import sys, pathlib, xml.etree.ElementTree as ET
 kinds = {}
 for xml in sorted(pathlib.Path(sys.argv[1]).glob("*.xml")):
     for e in ET.parse(xml).getroot():
-        if e.tag in ("string", "bool", "dimen"):
+        if e.tag in ("string", "bool", "dimen", "plurals"):
             kinds.setdefault(e.tag, []).append(e.get("name"))
 blocks = []
 for n, (kind, names) in enumerate(sorted(kinds.items())):

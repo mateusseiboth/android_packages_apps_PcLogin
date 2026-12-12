@@ -13,6 +13,7 @@ import org.lineageos.pclogin.core.AdditionContext
 import org.lineageos.pclogin.core.CredentialCheck
 import org.lineageos.pclogin.core.CredentialKind
 import org.lineageos.pclogin.core.LoginUser
+import org.lineageos.pclogin.core.PatternLook
 import org.lineageos.pclogin.core.UserDirectory
 import org.lineageos.pclogin.core.UserKind
 import org.lineageos.pclogin.core.UserRemoval
@@ -83,10 +84,41 @@ class AndroidUserDirectory(
      * once (the lock settings service's login verification).
      */
     override fun checkCredential(userId: Int, kind: CredentialKind, secret: CharSequence): CredentialCheck =
-        CREDENTIAL_FACTORIES.getValue(kind)(secret).use { credential ->
+        credentialFactories.getValue(kind)(userId, secret).use { credential ->
             val response = lockPatternUtils.checkCredential(credential, userId, null)
             CHECK_RULES.first { (matches, _) -> matches(response) }.second(response)
         }
+
+    /** LineageOS's pattern options of [userId], as the lock screen reads them. */
+    override fun readPatternLook(userId: Int): PatternLook = PatternLook(
+        size = lockPatternUtils.getLockPatternSize(userId).toInt(),
+        isLineVisible = lockPatternUtils.isVisiblePatternEnabled(userId),
+        areDotsVisible = lockPatternUtils.isVisibleDotsEnabled(userId),
+        showsError = lockPatternUtils.isShowErrorPath(userId),
+    )
+
+    /** As the lock screen: automatic confirmation needs the setting and a known PIN length. */
+    override fun readAutoConfirmLength(userId: Int): Int? {
+        val length = lockPatternUtils.getPinLength(userId)
+        val isOn = lockPatternUtils.isAutoPinConfirmEnabled(userId) && length != LockPatternUtils.PIN_LENGTH_UNAVAILABLE &&
+            lockPatternUtils.getCurrentFailedPasswordAttempts(userId) < AUTO_CONFIRM_MAX_FAILURES
+        return length.takeIf { isOn }
+    }
+
+    /**
+     * The credential of each kind entered on the login screen. A pattern is rebuilt from its
+     * serialized dots with the user's grid size and checked as the lock screen checks it
+     * (LockscreenCredential.createPattern with that size): a 4x4 pattern read as 3x3 never matches.
+     */
+    private val credentialFactories: Map<CredentialKind, (Int, CharSequence) -> LockscreenCredential> = mapOf(
+        CredentialKind.PIN to { _, secret -> LockscreenCredential.createPin(secret) },
+        CredentialKind.PASSWORD to { _, secret -> LockscreenCredential.createPassword(secret) },
+        CredentialKind.PATTERN to { userId, secret ->
+            val size = lockPatternUtils.getLockPatternSize(userId)
+            val dots = secret.toString().toByteArray(Charsets.ISO_8859_1)
+            LockscreenCredential.createPattern(LockPatternUtils.byteArrayToPattern(dots, size), size)
+        },
+    )
 
     /** Removes the user now, or when it stops if it is still running. */
     override fun remove(userId: Int): Boolean = UserManager.isRemoveResultSuccessful(
@@ -127,13 +159,11 @@ class AndroidUserDirectory(
             LockPatternUtils.CREDENTIAL_TYPE_NONE to CredentialKind.NONE,
             LockPatternUtils.CREDENTIAL_TYPE_PIN to CredentialKind.PIN,
             LockPatternUtils.CREDENTIAL_TYPE_PASSWORD to CredentialKind.PASSWORD,
+            LockPatternUtils.CREDENTIAL_TYPE_PATTERN to CredentialKind.PATTERN,
         )
 
-        /** Only the kinds typed on the login screen. */
-        val CREDENTIAL_FACTORIES: Map<CredentialKind, (CharSequence) -> LockscreenCredential> = mapOf(
-            CredentialKind.PIN to LockscreenCredential::createPin,
-            CredentialKind.PASSWORD to LockscreenCredential::createPassword,
-        )
+        /** The lock screen's MIN_FAILED_PIN_ATTEMPTS. */
+        const val AUTO_CONFIRM_MAX_FAILURES = 5
 
         /** First match wins: a wrong try can also start a wait before the next one. */
         val CHECK_RULES: List<

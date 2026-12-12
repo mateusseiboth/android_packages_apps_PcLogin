@@ -4,7 +4,16 @@ import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -72,6 +81,7 @@ import org.lineageos.pclogin.KeyboardState
 import org.lineageos.pclogin.R
 import org.lineageos.pclogin.Toggle
 import org.lineageos.pclogin.UserAvatars
+import org.lineageos.pclogin.UserWallpaper
 import org.lineageos.pclogin.core.Busy
 import org.lineageos.pclogin.core.LoginScreen
 import org.lineageos.pclogin.core.Panel
@@ -96,6 +106,7 @@ class LoginStates(
     val removal: StateFlow<RemovalScreen>,
     val keyboard: StateFlow<KeyboardState>,
     val toggles: StateFlow<Map<Toggle, Boolean>>,
+    val wallpaper: StateFlow<UserWallpaper?>,
 )
 
 /** The panel's place: under the clock, at the start side. */
@@ -124,6 +135,8 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
     val removal by states.removal.collectAsState()
     val keyboard by states.keyboard.collectAsState()
     val toggles by states.toggles.collectAsState()
+    val wallpaper by states.wallpaper.collectAsState()
+    val backdrop = rememberBackdrop(wallpaper)
     val places = remember { CardPlaces() }
     val toolbarPlaces = remember { ToolbarPlaces() }
     val memory = remember { PanelMemory() }
@@ -154,6 +167,9 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         val screenHeight = maxHeight
+        backdrop.image?.let { image ->
+            Image(image, null, Modifier.fillMaxSize().graphicsLayer { alpha = backdrop.alpha }, contentScale = ContentScale.Crop)
+        }
         Clock(Modifier.align(Alignment.TopStart).padding(start = 56.dp, top = 48.dp))
         Box(
             Modifier
@@ -194,6 +210,7 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
                 fill = fill,
                 size = Rect(0f, 0f, width, height),
                 entry = entry,
+                backdrop = backdrop,
                 // Window coordinates: placed from the left in both directions.
                 modifier = Modifier.align(AbsoluteAlignment.TopLeft),
             )
@@ -239,6 +256,7 @@ private fun TransformSurface(
     fill: Float,
     size: Rect,
     entry: FocusRequester,
+    backdrop: Backdrop,
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
@@ -265,9 +283,25 @@ private fun TransformSurface(
                 .absoluteOffset { IntOffset((rect.left + shake.value * 1.dp.toPx()).roundToInt(), rect.top.roundToInt()) }
                 .size(rect.width.toDp(), rect.height.toDp())
                 .graphicsLayer { alpha = opacity }
-                .glass(corner, GlassTone.PANEL) { opacity }
+                .clip(RoundedCornerShape(corner))
                 .semantics { paneTitle = title },
         ) {
+            // The chosen user's wallpaper is drawn in this window, so the window's blur regions
+            // cannot frost it: the panel blurs its own copy, lined up with the screen.
+            backdrop.image?.let { image ->
+                Image(
+                    image,
+                    null,
+                    Modifier
+                        .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
+                        .requiredSize(size.width.toDp(), size.height.toDp())
+                        .absoluteOffset { IntOffset(-rect.left.roundToInt(), -rect.top.roundToInt()) }
+                        .blur(48.dp)
+                        .graphicsLayer { alpha = backdrop.alpha },
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            Box(Modifier.matchParentSize().glass(corner, GlassTone.PANEL) { opacity })
             CardFace(panel, avatars, Modifier.align(Alignment.Center).graphicsLayer { alpha = (1f - progress * 3f).coerceIn(0f, 1f) * (1f - fill) })
             Box(
                 Modifier
@@ -282,6 +316,24 @@ private fun TransformSurface(
             Welcome(panel, avatars, Modifier.align(Alignment.Center).graphicsLayer { alpha = ((fill - 0.5f) * 2f).coerceIn(0f, 1f) })
         }
     }
+}
+
+/** The chosen user's wallpaper behind the screen and the fade that brings it in and out. */
+private class Backdrop(val image: ImageBitmap?, val alpha: Float)
+
+/**
+ * Fades the chosen user's lock screen wallpaper in over the login's, and out on Back; the picture
+ * is let go once it has faded out. Under reduced motion the fade is short.
+ */
+@Composable
+private fun rememberBackdrop(wallpaper: UserWallpaper?): Backdrop {
+    var shown by remember { mutableStateOf<UserWallpaper?>(null) }
+    val duration = mapOf(true to 150, false to TRANSFORM_MS).getValue(LocalReducedMotion.current)
+    val alpha by animateFloatAsState(mapOf(true to 1f, false to 0f).getValue(wallpaper != null), fadeSpec(duration), label = "wallpaper")
+    LaunchedEffect(wallpaper) { wallpaper?.let { shown = it } }
+    LaunchedEffect(wallpaper, alpha) { shown = shown.takeUnless { wallpaper == null && alpha == 0f } }
+    val image = remember(shown) { shown?.bitmap?.asImageBitmap() }
+    return Backdrop(image, alpha)
 }
 
 /** Shakes the panel sideways after each refused try, as a wrong PIN shakes the lock screen. */

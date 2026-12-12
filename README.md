@@ -37,13 +37,35 @@ lock screen's bouncer.
   (`config_showGuestButton`), and disabled at the user limit.
 - **Sign in panel**: a card turns into a 400dp panel at the start side, under the clock (container
   transform, 500 ms, the PC apps' emphasized easing); the other cards and the title fade and slide
-  away, and the rest of the screen is only the wallpaper. The panel has the picture (64dp), the name
-  (24sp), the status, the PIN or password field (the setup's outlined field: show and hide, "Caps Lock
-  is on", errors), Back and Sign in. A wrong try shakes the panel; too many tries lock the field for the
-  seconds the lock settings service returns. Back or Esc turns the panel back into its card. A user
-  without a lock signs in with the button; a user with a pattern gets "Continue" and the user's own lock
-  screen. The guest's panel says the session is temporary and its files are deleted.
-- **Signing in**: the PIN or password is checked by the lock settings service
+  away. The panel has the picture (64dp), the name (24sp), the status, the lock entry, Back and Sign in.
+  The entry is the lock screen's own, for each lock:
+  - **PIN**: the bouncer's row of shapes (SystemUI's animated `bouncer_shape_*`, read from SystemUI's
+    resources at run time, shuffled per entry as `PinShapeAdapter` does), one per digit, 160 ms in and
+    out; a wrong PIN clears them one by one. A six digit PIN with automatic confirmation shows the six
+    outlines and confirms at the sixth digit, as `PinShapeHintingView`; after five wrong PINs it stops
+    confirming by itself. Digits come from the physical keyboard (row and numeric pad), Backspace
+    deletes, Enter confirms. The bouncer's number pad (round 72dp keys that square a little while
+    pressed) shows when there is no physical keyboard or the row is touched. The screen reader hears
+    "PIN of Ana, 3 digits typed", never the digits.
+  - **Pattern**: the framework's `LockPatternView`, set up as `KeyguardPatternViewController` does,
+    with the user's LineageOS options read as the keyguard reads them (`LockPatternUtils`:
+    `getLockPatternSize`, `isVisiblePatternEnabled`, `isVisibleDotsEnabled`, `isShowErrorPath`).
+    Grids of 3x3, 4x4, 6x6 and 8x8 work: the bouncer's dot and line sizes are for 3x3 and scale down
+    with the cell for larger grids (an 8x8 grid in the panel has 44dp cells). Mouse dragging and touch
+    draw; the view's explore by touch reads each dot. Under four dots is a slip, shown wrong and not
+    checked. The pattern is serialized with the user's grid size (`patternToByteArray`) and checked as
+    `LockscreenCredential.createPattern(cells, size)`, as the Lineage bouncer does.
+  - **Password**: the setup's outlined field, with show and hide and "Caps Lock is on".
+  A wrong try shakes the panel and shows the error; too many tries lock the entry for the seconds the
+  lock settings service returns. Back or Esc turns the panel back into its card. A user without a lock
+  signs in with the button. The guest's panel says the session is temporary and its files are deleted.
+- **The user's lock screen wallpaper**: opening a user's panel fades the login's wallpaper into that
+  user's lock screen wallpaper (`WallpaperManager.getWallpaperFile` with `FLAG_LOCK` when the user set a
+  separate one, `FLAG_SYSTEM` otherwise, as the lock screen shows it), decoded at screen size; Back fades
+  back and lets the picture go. A live or missing wallpaper keeps the login's. The panel frosts its own
+  copy of the picture. Product choice: it is the picture the person already chose to show on a public
+  screen, their lock screen. Guest and Add keep the login's wallpaper.
+- **Signing in**: the PIN, pattern or password is checked by the lock settings service
   (`LockPatternUtils.checkCredential`, with the lock screen's throttling), which also unlocks the
   user's storage; on a match the panel grows over the whole screen and the switch starts
   (`ActivityManager.switchUser`), handing over to the system's user switching dialog. The lock
@@ -102,7 +124,8 @@ The login screen of an installed system, taken in QEMU/KVM at 1920x1080.
   0), `PowerControl`, `LoginViewModel` (one worker thread, user change broadcasts), `UserAvatars`,
   `AccessibilityLauncher`, `LoginActivity` (home, bars, blur state) and the Compose UI in `ui/`:
   `LoginTheme` (shapes, motion), `Glass`, `AccountCards`, `SignInPanel`, `Toolbar` (toolbar and menus),
-  `LoginContent` (layout, container transform, clock), `RemoveUserDialog`.
+  `LoginContent` (layout, container transform, clock, wallpaper), `PinEntry`, `PatternEntry`,
+  `RemoveUserDialog`; `UserWallpapers` reads the chosen user's lock screen wallpaper.
 - `etc/`: privileged permissions, and `preinstalled-packages-pclogin.xml`, which installs the app for
   the system user only.
 

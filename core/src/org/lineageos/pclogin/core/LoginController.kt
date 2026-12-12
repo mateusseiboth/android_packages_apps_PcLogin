@@ -32,6 +32,10 @@ sealed interface Panel {
         val credential: CredentialKind,
         val error: SignInError? = null,
         val attempt: Int = 0,
+        /** The user's pattern grid and options, for a pattern lock. */
+        val pattern: PatternLook? = null,
+        /** The PIN length that confirms by itself, for a PIN with automatic confirmation. */
+        val autoConfirmLength: Int? = null,
     ) : Panel
 
     data object Guest : Panel
@@ -88,7 +92,14 @@ class LoginController(
     fun select(userId: Int) {
         if (screen.busy != null) return
         val user = screen.users.firstOrNull { it.id == userId } ?: return
-        show(screen.copy(panel = Panel.Account(user, directory.readCredentialKind(userId)), message = null))
+        val credential = directory.readCredentialKind(userId)
+        val panel = Panel.Account(
+            user = user,
+            credential = credential,
+            pattern = directory.readPatternLook(userId).takeIf { credential == CredentialKind.PATTERN },
+            autoConfirmLength = directory.readAutoConfirmLength(userId).takeIf { credential == CredentialKind.PIN },
+        )
+        show(screen.copy(panel = panel, message = null))
     }
 
     fun selectGuest() {
@@ -116,7 +127,10 @@ class LoginController(
         show(screen.copy(busy = Busy.Checking(panel.user.id), message = null))
         val check = directory.checkCredential(panel.user.id, panel.credential, secret)
         val error = CHECK_ERRORS.getValue(check::class.java)(check) ?: return signIn(panel.user.id, isNew = false)
-        show(screen.copy(busy = null, panel = panel.copy(error = error, attempt = panel.attempt + 1)))
+        val attempt = panel.attempt + 1
+        // As the lock screen: after a few wrong PINs, the PIN no longer confirms by itself.
+        val autoConfirm = panel.autoConfirmLength.takeIf { attempt < AUTO_CONFIRM_MAX_FAILURES }
+        show(screen.copy(busy = null, panel = panel.copy(error = error, attempt = attempt, autoConfirmLength = autoConfirm)))
     }
 
     /** The login screen's keyboard layout changed: who signs in during this visit takes it. */
@@ -199,8 +213,11 @@ class LoginController(
 
 private const val SYSTEM_USER_ID = 0
 
-/** The locks typed in the sign in panel; without a lock, or with a pattern, the panel only signs in. */
-private val TYPED_CREDENTIALS = setOf(CredentialKind.PIN, CredentialKind.PASSWORD)
+/** The locks entered in the sign in panel; without a lock the panel only signs in. */
+private val TYPED_CREDENTIALS = setOf(CredentialKind.PIN, CredentialKind.PASSWORD, CredentialKind.PATTERN)
+
+/** Wrong PINs after which automatic confirmation stops (the lock screen's MIN_FAILED_PIN_ATTEMPTS). */
+private const val AUTO_CONFIRM_MAX_FAILURES = 5
 
 /** What the panel shows for each answer of the system; null signs the user in. */
 private val CHECK_ERRORS: Map<Class<out CredentialCheck>, (CredentialCheck) -> SignInError?> = mapOf(

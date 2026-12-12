@@ -41,6 +41,10 @@ class FakeUserDirectory(
 
     override fun readCredentialKind(userId: Int): CredentialKind = CredentialKind.NONE
 
+    override fun readPatternLook(userId: Int): PatternLook = PatternLook(3, true, true, true)
+
+    override fun readAutoConfirmLength(userId: Int): Int? = null
+
     override fun checkCredential(userId: Int, kind: CredentialKind, secret: CharSequence): CredentialCheck =
         CredentialCheck.Matched
 

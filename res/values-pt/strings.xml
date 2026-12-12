@@ -44,7 +44,6 @@
     <string name="pin">PIN</string>
     <string name="type_password">Digite a sua senha</string>
     <string name="type_pin">Digite o seu PIN</string>
-    <string name="pattern_note">Desenhe o padrão na próxima tela.</string>
     <string name="show_password">Mostrar senha</string>
     <string name="hide_password">Ocultar senha</string>
     <string name="wrong_password">Senha incorreta. Tente de novo.</string>
@@ -68,4 +67,14 @@
     <string name="confirm_shut_down">Desligar o computador?</string>
     <string name="confirm_session_open">A sessão de %1$s está aberta. O que não foi salvo será perdido.</string>
     <string name="confirm_sessions_open">Há sessões abertas. O que não foi salvo será perdido.</string>
+    <string name="pin_of">PIN de %1$s</string>
+    <string name="pattern_of">Padrão de %1$s</string>
+    <string name="draw_pattern">Desenhe o seu padrão</string>
+    <string name="wrong_pattern">Padrão incorreto. Tente de novo.</string>
+    <string name="delete_digit">Apagar</string>
+    <!-- The PIN row, for screen readers: how many digits, never which. -->
+    <plurals name="pin_digits_typed">
+        <item quantity="one">%1$d dígito digitado</item>
+        <item quantity="other">%1$d dígitos digitados</item>
+    </plurals>
 </resources>

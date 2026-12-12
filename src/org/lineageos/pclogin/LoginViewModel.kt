@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.lineageos.pclogin.core.LoginController
 import org.lineageos.pclogin.core.LoginScreen
 import org.lineageos.pclogin.core.NewUserNames
+import org.lineageos.pclogin.core.Panel
 import org.lineageos.pclogin.core.PowerAction
 import org.lineageos.pclogin.core.RemovalController
 import org.lineageos.pclogin.core.RemovalScreen
@@ -30,12 +31,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     val removal: StateFlow<RemovalScreen> = removalState.asStateFlow()
     private val keyboardState = MutableStateFlow(KeyboardState())
     val keyboard: StateFlow<KeyboardState> = keyboardState.asStateFlow()
+    private val wallpaperState = MutableStateFlow<UserWallpaper?>(null)
+
+    /** The wallpaper of the user whose panel is open; null shows the login's. */
+    val wallpaper: StateFlow<UserWallpaper?> = wallpaperState.asStateFlow()
 
     val avatars = UserAvatars(application)
     val accessibility = AccessibilityToggles(application)
 
     private val keyboards = KeyboardLayouts(application)
     private val power = PowerControl(application)
+    private val wallpapers = UserWallpapers(application)
     private val directory = AndroidUserDirectory(application, keyboards)
 
     private val controller = LoginController(
@@ -63,16 +69,26 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun start() = run {
+        wallpaperState.value = null
         controller.start()
         removalController.refresh()
         keyboardState.value = keyboards.read()
     }
 
-    fun select(userId: Int) = run { controller.select(userId) }
+    /** Opens the user's panel, then brings in that user's wallpaper behind it. */
+    fun select(userId: Int) = run {
+        controller.select(userId)
+        val isOpen = (state.value.panel as? Panel.Account)?.user?.id == userId
+        wallpaperState.value = wallpapers.load(userId).takeIf { isOpen }
+    }
 
     fun selectGuest() = run(controller::selectGuest)
 
-    fun back() = run(controller::back)
+    /** Back to the cards and to the login's wallpaper; the user's picture is let go. */
+    fun back() = run {
+        controller.back()
+        wallpaperState.value = wallpaperState.value.takeIf { state.value.panel != null }
+    }
 
     fun choose(userId: Int) = run { controller.choose(userId) }
 

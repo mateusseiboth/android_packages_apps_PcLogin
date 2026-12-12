@@ -21,6 +21,8 @@
     <uses-permission android:name="android.permission.DEVICE_POWER" />
     <!-- Keyboard menu: the physical layout of the login screen, and of the user who signs in. -->
     <uses-permission android:name="android.permission.SET_KEYBOARD_LAYOUT" />
+    <!-- The chosen user's lock screen wallpaper behind the sign in panel. -->
+    <uses-permission android:name="android.permission.READ_WALLPAPER_INTERNAL" />
     <!-- Accessibility menu: large text (font scale) of the login screen. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 

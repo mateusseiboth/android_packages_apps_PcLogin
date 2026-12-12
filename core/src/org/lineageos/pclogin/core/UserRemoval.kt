@@ -1,7 +1,13 @@
 package org.lineageos.pclogin.core
 
-/** How a user unlocks the device, as far as the login screen cares. A pattern counts as [OTHER]. */
-enum class CredentialKind { NONE, PIN, PASSWORD, OTHER }
+/** How a user unlocks the device, as far as the login screen cares. */
+enum class CredentialKind { NONE, PIN, PASSWORD, PATTERN, OTHER }
+
+/**
+ * How the lock screen draws a user's pattern (LineageOS options): a [size] by [size] grid, the
+ * line shown while drawing or not, the dots shown or not, the wrong pattern shown or not.
+ */
+data class PatternLook(val size: Int, val isLineVisible: Boolean, val areDotsVisible: Boolean, val showsError: Boolean)
 
 /** What the system said about a PIN or password typed on the login screen. */
 sealed interface CredentialCheck {
@@ -20,8 +26,17 @@ interface UserLocks {
 
     fun readCredentialKind(userId: Int): CredentialKind
 
+    fun readPatternLook(userId: Int): PatternLook
+
     /**
-     * Checks [secret] against [userId]'s lock screen PIN or password; [kind] says which one. A match
+     * The PIN length when the user turned on automatic confirmation (the lock screen confirms the
+     * PIN at that length), else null.
+     */
+    fun readAutoConfirmLength(userId: Int): Int?
+
+    /**
+     * Checks [secret] against [userId]'s lock screen PIN, password or pattern; [kind] says which
+     * one. A pattern comes serialized as the lock screen does it, one character per dot. A match
      * also unlocks the user's storage, as the lock screen's check does.
      */
     fun checkCredential(userId: Int, kind: CredentialKind, secret: CharSequence): CredentialCheck
