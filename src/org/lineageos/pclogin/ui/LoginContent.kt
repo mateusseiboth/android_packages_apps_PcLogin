@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +51,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -153,6 +156,10 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
     val source = shown?.let(::cardOf)
     val hidden = source.takeIf { isVisible && !isReduced }
     val direction = mapOf(LayoutDirection.Ltr to 1f, LayoutDirection.Rtl to -1f).getValue(LocalLayoutDirection.current)
+    // On a short screen the panel with the PIN pad rises over the clock: the clock gives way.
+    var clockBottom by remember { mutableFloatStateOf(0f) }
+    var panelTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val isClockCovered = isVisible && panelTop < clockBottom
 
     BoxWithConstraints(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
@@ -170,7 +177,13 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
         backdrop.image?.let { image ->
             Image(image, null, Modifier.fillMaxSize().graphicsLayer { alpha = backdrop.alpha }, contentScale = ContentScale.Crop)
         }
-        Clock(Modifier.align(Alignment.TopStart).padding(start = 56.dp, top = 48.dp))
+        Clock(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 56.dp, top = 48.dp)
+                .onGloballyPositioned { clockBottom = it.boundsInParent().bottom }
+                .graphicsLayer { alpha = mapOf(true to 1f - maxOf(progress, fade), false to 1f).getValue(isClockCovered) },
+        )
         Box(
             Modifier
                 .fillMaxSize()
@@ -211,6 +224,7 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
                 size = Rect(0f, 0f, width, height),
                 entry = entry,
                 backdrop = backdrop,
+                onTop = { panelTop = it },
                 // Window coordinates: placed from the left in both directions.
                 modifier = Modifier.align(AbsoluteAlignment.TopLeft),
             )
@@ -257,6 +271,7 @@ private fun TransformSurface(
     size: Rect,
     entry: FocusRequester,
     backdrop: Backdrop,
+    onTop: (Float) -> Unit,
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
@@ -270,6 +285,7 @@ private fun TransformSurface(
         val top = minOf(PANEL_TOP.toPx(), size.height - TOOLBAR_ROOM.toPx() - panelHeight).coerceAtLeast(24.dp.toPx())
         Rect(left, top, left + panelWidth, top + panelHeight)
     }
+    LaunchedEffect(target.top) { onTop(target.top) }
     val open = mapOf(true to 1f, false to progress).getValue(isReduced)
     val start = from?.takeUnless { isReduced } ?: target
     val rect = lerp(lerp(start, target, open), size, fill)

@@ -1,7 +1,6 @@
 package org.lineageos.pclogin.ui
 
 import android.content.Context
-import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
@@ -16,7 +15,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -56,8 +54,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
@@ -148,10 +144,6 @@ fun PinEntry(lock: LockEntry) {
     }
     val delete = { pin = pin.takeUnless { isLocked }?.dropLast(1) ?: pin }
     LaunchedEffect(panel.attempt) { pin = "" }
-    val configuration = LocalConfiguration.current
-    val hasKeyboard = configuration.keyboard != Configuration.KEYBOARD_NOKEYS &&
-        configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES
-    var isPadShown by remember { mutableStateOf(!hasKeyboard) }
     val error = panel.error?.let { errorText(it, R.string.wrong_pin, wait) }
     val note = error ?: lock.message?.let { messageText(it) }
 
@@ -170,20 +162,18 @@ fun PinEntry(lock: LockEntry) {
                     { submit(pin) }.takeIf { key in ENTER_KEYS },
                 )
                 (event.type == KeyEventType.KeyDown && actions.isNotEmpty()).also { if (it) actions.first()() }
-            }
-            .pointerInput(Unit) { detectTapGestures { isPadShown = true } },
+            },
     )
     PanelMessage(note)
     LaunchedEffect(panel.user.id, isLocked) { runCatching { lock.focus.requestFocus() } }
-    isPadShown.takeIf { it }?.let {
-        NumPad(
-            digits = rememberPadDigits(panel.user.id, panel.isPadScrambled),
-            isEnabled = !isLocked,
-            onDigit = append,
-            onDelete = delete,
-            onEnter = { submit(pin) }.takeIf { autoLength == null },
-        )
-    }
+    // Always on screen, as on the lock screen's bouncer, keyboard or not.
+    NumPad(
+        digits = rememberPadDigits(panel.user.id, panel.isPadScrambled),
+        isEnabled = !isLocked,
+        onDigit = append,
+        onDelete = delete,
+        onEnter = { submit(pin) }.takeIf { autoLength == null },
+    )
     PanelActions(
         confirm = R.string.sign_in,
         isWorking = lock.isChecking,
