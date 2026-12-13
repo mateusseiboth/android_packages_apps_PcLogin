@@ -108,6 +108,25 @@ lock screen's bouncer.
   transforms become fades.
 - The status bar is hidden for this window (the headless system user has no taskbar).
 
+## Login screen settings
+
+Settings > System > Login screen (Settings repository) writes four `Settings.Global` values, which this
+screen reads (`LoginSettings`, `UserDirectory.readLoginOptions`) and follows live (a content observer
+on each key), so a change shows at once if the login screen is up and otherwise at the next start.
+Global, because this screen runs as the headless system user and `Settings.Secure` is per user. All off
+and no default user is the screen as before.
+
+| Key | Meaning |
+| --- | --- |
+| `pc_login_hide_guest` | 1 hides "Use as guest" (also hidden by `config_showGuestButton` and the restrictions) |
+| `pc_login_hide_add_user` | 1 hides "Add user" |
+| `pc_login_default_user` | id of the default user; -1 or unset for none. A user that is gone is ignored |
+| `pc_login_straight` | 1 with a default user: the screen opens that user's PIN, password or pattern panel with no cards. Back reads "Other users" and shows the cards until the next visit |
+
+With "straight" on, the first visit after boot signs a default user without a lock in with no click; later
+visits open the panel with its Sign in button, so signing out does not sign the same user straight back in.
+It is not a lock-out: Other users always leads back to the cards.
+
 ## Screenshot
 
 ![The login screen.](docs/screenshots/08-login.png)

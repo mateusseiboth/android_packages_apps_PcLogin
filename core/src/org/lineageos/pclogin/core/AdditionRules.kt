@@ -10,6 +10,9 @@ data class AdditionContext(
     val guestEnabled: Boolean,
     val canAddFullUser: Boolean,
     val canAddGuest: Boolean,
+    /** The "Login screen" settings hide the button. */
+    val isGuestHidden: Boolean = false,
+    val isAddUserHidden: Boolean = false,
 )
 
 /** Rules for the "Add user" and "Use as guest" buttons: the first rule that matches wins. */
@@ -23,11 +26,13 @@ object AdditionRules {
     )
 
     private val NEW_USER_RULES = listOf(
+        Rule({ it.isAddUserHidden }, Availability.HIDDEN),
         hiddenWhenAddingIsOff,
         Rule({ !it.canAddFullUser }, Availability.DISABLED),
     )
 
     private val GUEST_RULES = listOf(
+        Rule({ it.isGuestHidden }, Availability.HIDDEN),
         hiddenWhenAddingIsOff,
         Rule({ !it.guestEnabled }, Availability.HIDDEN),
         Rule({ !it.canAddGuest }, Availability.DISABLED),

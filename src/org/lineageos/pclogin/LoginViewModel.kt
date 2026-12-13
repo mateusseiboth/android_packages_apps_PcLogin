@@ -5,6 +5,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +67,15 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         override fun onReceive(context: Context, intent: Intent) = run(::refresh)
     }
 
+    /** Settings > System > Login screen changed: shown now, as a user change is. */
+    private val optionChanges = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = run(::refresh)
+    }
+
     init {
+        LoginSettings.ALL.forEach {
+            application.contentResolver.registerContentObserver(Settings.Global.getUriFor(it), false, optionChanges)
+        }
         val filter = IntentFilter().apply { USER_CHANGE_ACTIONS.forEach(::addAction) }
         application.registerReceiverForAllUsers(userChanges, filter, null, null, Context.RECEIVER_NOT_EXPORTED)
     }
@@ -73,6 +85,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         controller.start()
         removalController.refresh()
         keyboardState.value = keyboards.read()
+        loadWallpaperOfStraightPanel()
     }
 
     /** Opens the user's panel, then brings in that user's wallpaper behind it. */
@@ -123,6 +136,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         getApplication<Application>().unregisterReceiver(userChanges)
+        getApplication<Application>().contentResolver.unregisterContentObserver(optionChanges)
         accessibility.close()
         worker.shutdown()
     }
@@ -130,6 +144,13 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     private fun refresh() {
         controller.refresh()
         removalController.refresh()
+        loadWallpaperOfStraightPanel()
+    }
+
+    /** A panel the screen opened by itself (default user) brings in its user's wallpaper too. */
+    private fun loadWallpaperOfStraightPanel() {
+        val panel = (state.value.panel as? Panel.Account)?.takeIf { it.isStraight } ?: return
+        if (wallpaperState.value == null) wallpaperState.value = wallpapers.load(panel.user.id)
     }
 
     private fun run(action: () -> Unit) = worker.execute(action)

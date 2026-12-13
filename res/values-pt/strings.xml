@@ -38,7 +38,8 @@
     <string name="guest_note">Os arquivos e o histórico são apagados quando a sessão termina.</string>
     <string name="sign_in">Entrar</string>
     <string name="sign_in_as_guest">Entrar como convidado</string>
-    <string name="back">Voltar</string>
+    <string name="other_users">Outros usuários</string>
+<string name="back">Voltar</string>
     <string name="continue_sign_in">Continuar</string>
     <string name="password">Senha</string>
     <string name="pin">PIN</string>
