@@ -105,5 +105,5 @@ fun PatternEntry(lock: LockEntry) {
         ?: stringResource(R.string.wrong_pattern).takeIf { isSlipShown }
     PanelMessage(error ?: lock.message?.let { messageText(it) })
     // The pattern signs in as soon as it is drawn: only Back here.
-    PanelActions(confirm = null, isWorking = lock.isChecking, canConfirm = false, onBack = lock.actions.onBack, onConfirm = {})
+    PanelActions(confirm = null, isWorking = lock.isChecking, canConfirm = false, onBack = lock.actions.onBack, onConfirm = {}, back = backLabel(lock.panel))
 }

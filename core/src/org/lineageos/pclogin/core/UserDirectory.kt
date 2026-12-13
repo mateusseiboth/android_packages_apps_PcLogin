@@ -8,6 +8,9 @@ interface UserDirectory : UserLocks {
 
     fun readAdditionContext(): AdditionContext
 
+    /** The "Login screen" settings as they are now. */
+    fun readLoginOptions(): LoginOptions = LoginOptions()
+
     /** Brings [userId] to the foreground; false when the system refuses. */
     fun switchTo(userId: Int): Boolean
 

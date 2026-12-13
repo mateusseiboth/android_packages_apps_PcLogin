@@ -215,8 +215,13 @@ private fun PasswordEntry(lock: LockEntry) {
         canConfirm = !isLocked && secret.isNotEmpty(),
         onBack = actions.onBack,
         onConfirm = submit,
+        back = backLabel(panel),
     )
 }
+
+/** Back, or "Other users" when the screen opened this panel by itself. */
+@StringRes
+fun backLabel(panel: Panel.Account): Int = mapOf(true to R.string.other_users, false to R.string.back).getValue(panel.isStraight)
 
 /** Signing in without a field here: the button goes straight to the switch. */
 @Composable
@@ -229,6 +234,7 @@ private fun DirectEntry(panel: Panel.Account, isWorking: Boolean, message: Login
         onBack = actions.onBack,
         onConfirm = { actions.onChoose(panel.user.id) },
         confirmFocus = entry,
+        back = backLabel(panel),
     )
 }
 
@@ -252,10 +258,11 @@ fun PanelActions(
     onBack: () -> Unit,
     onConfirm: () -> Unit,
     confirmFocus: FocusRequester? = null,
+    @StringRes back: Int = R.string.back,
 ) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onBack, enabled = !isWorking) { Text(stringResource(R.string.back)) }
+        TextButton(onClick = onBack, enabled = !isWorking) { Text(stringResource(back)) }
         confirm ?: return@Row
         Button(onClick = onConfirm, enabled = canConfirm, modifier = confirmFocus?.let { Modifier.focusRequester(it) } ?: Modifier) {
             isWorking.takeIf { it }?.let {

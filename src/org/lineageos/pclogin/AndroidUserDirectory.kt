@@ -14,6 +14,7 @@ import com.android.internal.widget.VerifyCredentialResponse
 import org.lineageos.pclogin.core.AdditionContext
 import org.lineageos.pclogin.core.CredentialCheck
 import org.lineageos.pclogin.core.CredentialKind
+import org.lineageos.pclogin.core.LoginOptions
 import org.lineageos.pclogin.core.LoginUser
 import org.lineageos.pclogin.core.PatternLook
 import org.lineageos.pclogin.core.UserDirectory
@@ -46,6 +47,21 @@ class AndroidUserDirectory(
         canAddFullUser = userManager.canAddMoreUsers(UserManager.USER_TYPE_FULL_SECONDARY),
         canAddGuest = userManager.canAddMoreUsers(UserManager.USER_TYPE_FULL_GUEST),
     )
+
+    /**
+     * Settings > System > Login screen writes Settings.Global, the one table both this user and
+     * the person's own user share; Settings.Secure would be each user's own.
+     */
+    override fun readLoginOptions(): LoginOptions = LoginOptions(
+        isGuestHidden = readGlobalFlag(LoginSettings.HIDE_GUEST),
+        isAddUserHidden = readGlobalFlag(LoginSettings.HIDE_ADD_USER),
+        defaultUserId = Settings.Global.getInt(context.contentResolver, LoginSettings.DEFAULT_USER, LoginSettings.NO_USER)
+            .takeIf { it != LoginSettings.NO_USER },
+        isStraight = readGlobalFlag(LoginSettings.STRAIGHT),
+    )
+
+    private fun readGlobalFlag(key: String): Boolean =
+        Settings.Global.getInt(context.contentResolver, key, 0) != 0
 
     override fun switchTo(userId: Int): Boolean = activityManager.switchUser(UserHandle.of(userId))
 

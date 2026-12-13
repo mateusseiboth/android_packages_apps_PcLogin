@@ -180,6 +180,7 @@ fun PinEntry(lock: LockEntry) {
         canConfirm = !isLocked && pin.isNotEmpty(),
         onBack = lock.actions.onBack,
         onConfirm = { submit(pin) },
+        back = backLabel(panel),
     )
 }
 

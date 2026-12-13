@@ -42,6 +42,7 @@
     <string name="guest_note">Files and history are deleted when the session ends.</string>
     <string name="sign_in">Sign in</string>
     <string name="sign_in_as_guest">Sign in as guest</string>
+    <string name="other_users">Other users</string>
     <string name="back">Back</string>
     <string name="continue_sign_in">Continue</string>
     <string name="password">Password</string>

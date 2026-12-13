@@ -38,6 +38,8 @@ sealed interface Panel {
         val autoConfirmLength: Int? = null,
         /** The number pad's digits in a new random order, as the user's lock screen shows them. */
         val isPadScrambled: Boolean = false,
+        /** Opened by the "Go straight to the user" setting: Back says "Other users". */
+        val isStraight: Boolean = false,
     ) : Panel
 
     data object Guest : Panel
@@ -74,13 +76,20 @@ class LoginController(
     private var isReaderOnAtVisitStart: Boolean? = null
     private var isLayoutChangedThisVisit = false
     private var isAway = false
+    private var options = LoginOptions()
+
+    /** Someone left the default user's panel for the cards: it stays closed until the next visit. */
+    private var isStraightDismissed = false
 
     /** The screen came to the front: clean up old guests and show the users again. */
     fun start() {
         val users = directory.listUsers()
         LoginRoster.staleGuests(users, directory.currentUserId).forEach(directory::removeUser)
-        if (isReaderOnAtVisitStart == null) beginVisit()
+        val isFirst = isReaderOnAtVisitStart == null
+        if (isFirst) beginVisit()
+        isStraightDismissed = false
         show(read())
+        openStraight(isSignInAllowed = isFirst)
     }
 
     /** The users changed: show them again, without stopping a sign in in progress. */
@@ -88,10 +97,16 @@ class LoginController(
         followVisit()
         val next = read()
         show(next.copy(busy = screen.busy, message = screen.message, panel = refreshPanel(next.users)))
+        openStraight(isSignInAllowed = false)
     }
 
     /** A card was picked: its panel opens, with the PIN or password field the user needs. */
     fun select(userId: Int) {
+        isStraightDismissed = true
+        openPanel(userId, isStraight = false)
+    }
+
+    private fun openPanel(userId: Int, isStraight: Boolean) {
         if (screen.busy != null) return
         val user = screen.users.firstOrNull { it.id == userId } ?: return
         val credential = directory.readCredentialKind(userId)
@@ -101,6 +116,7 @@ class LoginController(
             pattern = directory.readPatternLook(userId).takeIf { credential == CredentialKind.PATTERN },
             autoConfirmLength = directory.readAutoConfirmLength(userId).takeIf { credential == CredentialKind.PIN },
             isPadScrambled = credential == CredentialKind.PIN && directory.isPinPadScrambled(userId),
+            isStraight = isStraight,
         )
         show(screen.copy(panel = panel, message = null))
     }
@@ -113,6 +129,7 @@ class LoginController(
     /** Back to the cards. */
     fun back() {
         if (screen.busy != null) return
+        isStraightDismissed = true
         show(screen.copy(panel = null, message = null))
     }
 
@@ -192,13 +209,31 @@ class LoginController(
         return panel.copy(user = user)
     }
 
+    /**
+     * "Go straight to the user": opens the default user's panel, and, on the first visit after
+     * boot, signs in a user without a lock with no click. Later visits keep that panel, so a
+     * sign out never signs the same user straight back in.
+     */
+    private fun openStraight(isSignInAllowed: Boolean) {
+        if (isStraightDismissed || screen.busy != null || screen.panel != null) return
+        if (directory.currentUserId != SYSTEM_USER_ID) return
+        val userId = LoginRoster.straightUser(screen.users, options) ?: return
+        openPanel(userId, isStraight = true)
+        val panel = screen.panel as? Panel.Account ?: return
+        if (isSignInAllowed && panel.credential !in TYPED_CREDENTIALS) choose(userId)
+    }
+
     private fun fail(message: LoginMessage) {
         show(read().copy(message = message, panel = screen.panel))
     }
 
     private fun read(): LoginScreen {
         val users = LoginRoster.of(directory.listUsers())
-        val context = directory.readAdditionContext()
+        options = directory.readLoginOptions()
+        val context = directory.readAdditionContext().copy(
+            isGuestHidden = options.isGuestHidden,
+            isAddUserHidden = options.isAddUserHidden,
+        )
         return LoginScreen(
             users = users,
             podSize = PodSize.forCount(users.size),
