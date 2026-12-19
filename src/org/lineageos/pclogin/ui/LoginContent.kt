@@ -63,9 +63,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -207,7 +209,7 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
                 )
                 AccountCards(screen, removal.isOffered, avatars, actions, places, hidden)
                 screen.message?.takeIf { panel == null }?.let {
-                    Text(messageText(it), Modifier.padding(top = 24.dp), style = MaterialTheme.typography.bodyLarge.onWallpaper())
+                    Text(messageText(it), Modifier.padding(top = 24.dp).liveNote(), style = MaterialTheme.typography.bodyLarge.onWallpaper())
                 }
             }
         }
@@ -239,11 +241,40 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
             ToolbarMenu(kind, toolbarPlaces, screen, keyboard, toggles, actions.menus) { openMenu = null }
         }
     }
+    rememberStartFocus(screen, isOpen, places)
     LaunchedEffect(isOpen) {
         val back = source.takeIf { !isOpen } ?: return@LaunchedEffect
         runCatching { places.focus[back]?.requestFocus() }
     }
+    rememberMenuReturn(openMenu, toolbarPlaces)
     removal.dialog?.let { RemoveUserDialog(it, actions.removal) }
+}
+
+/**
+ * The keyboard starts on the first card, so Enter signs in and Tab and the arrows move on at once.
+ * Once only: a panel that opened (the screen may open one by itself) hands the focus back to its own card.
+ */
+@Composable
+private fun rememberStartFocus(screen: LoginScreen, isOpen: Boolean, places: CardPlaces) {
+    val placed = remember { mutableStateOf(false) }
+    LaunchedEffect(isOpen) { placed.value = placed.value || isOpen }
+    val first = screen.users.firstOrNull()?.takeIf { screen.busy == null && !isOpen }?.let { CardKey.User(it.id) }
+    LaunchedEffect(first) {
+        val card = first?.takeUnless { placed.value } ?: return@LaunchedEffect
+        placed.value = true
+        runCatching { places.requester(card).requestFocus() }
+    }
+}
+
+/** A closed toolbar menu gives the keyboard focus back to the button that opened it. */
+@Composable
+private fun rememberMenuReturn(openMenu: MenuKind?, places: ToolbarPlaces) {
+    val last = remember { mutableStateOf<MenuKind?>(null) }
+    LaunchedEffect(openMenu) {
+        val closed = last.value.takeIf { openMenu == null }
+        last.value = openMenu
+        closed?.let { runCatching { places.requester(it).requestFocus() } }
+    }
 }
 
 /** The card a panel came from. */
@@ -318,7 +349,8 @@ private fun TransformSurface(
                 )
             }
             Box(Modifier.matchParentSize().glass(corner, GlassTone.PANEL) { opacity })
-            CardFace(panel, avatars, Modifier.align(Alignment.Center).graphicsLayer { alpha = (1f - progress * 3f).coerceIn(0f, 1f) * (1f - fill) })
+            // Only a picture of the card while it turns into the panel: the screen reader skips it.
+            CardFace(panel, avatars, Modifier.align(Alignment.Center).graphicsLayer { alpha = (1f - progress * 3f).coerceIn(0f, 1f) * (1f - fill) }.clearAndSetSemantics { })
             Box(
                 Modifier
                     .align(AbsoluteAlignment.TopLeft)
@@ -329,7 +361,7 @@ private fun TransformSurface(
             ) {
                 PanelBody(panel, screen, avatars, actions, entry)
             }
-            Welcome(panel, avatars, Modifier.align(Alignment.Center).graphicsLayer { alpha = ((fill - 0.5f) * 2f).coerceIn(0f, 1f) })
+            Welcome(panel, avatars, isShown = fill > 0f, Modifier.align(Alignment.Center).graphicsLayer { alpha = ((fill - 0.5f) * 2f).coerceIn(0f, 1f) })
         }
     }
 }
@@ -388,10 +420,18 @@ private fun CardFace(panel: Panel, avatars: UserAvatars, modifier: Modifier) {
     }
 }
 
-/** The whole screen while the session starts: picture, name and progress, until the switch takes over. */
+/**
+ * The whole screen while the session starts: picture, name and progress, until the switch takes
+ * over. The screen reader says "Signing in" as it grows, and skips it while it is hidden.
+ */
 @Composable
-private fun Welcome(panel: Panel, avatars: UserAvatars, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+private fun Welcome(panel: Panel, avatars: UserAvatars, isShown: Boolean, modifier: Modifier) {
+    val signingIn = stringResource(R.string.signing_in)
+    val spoken = Modifier.clearAndSetSemantics {
+        contentDescription = signingIn
+        liveRegion = LiveRegionMode.Polite
+    }.takeIf { isShown } ?: Modifier.clearAndSetSemantics { }
+    Column(modifier.then(spoken), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PanelPicture(panel, avatars, 112)
         Text(panelName(panel), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp))
         CircularProgressIndicator(Modifier.size(40.dp), strokeWidth = 4.dp)

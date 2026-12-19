@@ -326,8 +326,11 @@ private fun CardMenu(
     onRemove: () -> Unit,
     modifier: Modifier,
 ) {
-    Box(modifier.alpha(mapOf(true to 1f, false to 0f).getValue(isShown && onOpen != null))) {
-        IconButton(onClick = { onOpen?.invoke() }, enabled = onOpen != null) {
+    // The button shows while it has the keyboard focus itself too: Tab moves on from the card to it.
+    val interactions = remember { MutableInteractionSource() }
+    val isFocused by interactions.collectIsFocusedAsState()
+    Box(modifier.alpha(mapOf(true to 1f, false to 0f).getValue((isShown || isFocused) && onOpen != null))) {
+        IconButton(onClick = { onOpen?.invoke() }, enabled = onOpen != null, interactionSource = interactions) {
             Icon(Icons.Rounded.MoreVert, contentDescription = label)
         }
         DropdownMenu(

@@ -70,6 +70,9 @@
     <string name="confirm_sessions_open">Há sessões abertas. O que não foi salvo será perdido.</string>
     <string name="pin_of">PIN de %1$s</string>
     <string name="pattern_of">Padrão de %1$s</string>
+    <string name="password_of">Senha de %1$s</string>
+    <string name="pattern_keys_hint">Ou escolha os pontos com as teclas de 1 a 9 e pressione Enter.</string>
+    <string name="pattern_needs_pointer">Desenhe este padrão com o mouse ou a tela sensível ao toque.</string>
     <string name="draw_pattern">Desenhe o seu padrão</string>
     <string name="wrong_pattern">Padrão incorreto. Tente de novo.</string>
     <string name="delete_digit">Apagar</string>

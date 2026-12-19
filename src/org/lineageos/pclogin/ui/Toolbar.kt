@@ -83,9 +83,12 @@ import kotlin.math.roundToInt
 /** The toolbar's menus. */
 enum class MenuKind { KEYBOARD, ACCESSIBILITY, POWER }
 
-/** Where the toolbar's buttons are, so their menus open above them. */
+/** Where the toolbar's buttons are, so their menus open above them, and their keyboard focus. */
 class ToolbarPlaces {
     val anchors = mutableMapOf<MenuKind, Rect>()
+    val focus = mutableMapOf<MenuKind, FocusRequester>()
+
+    fun requester(kind: MenuKind): FocusRequester = focus.getOrPut(kind) { FocusRequester() }
 }
 
 /**
@@ -118,7 +121,7 @@ fun LoginToolbar(
 }
 
 private fun Modifier.anchor(kind: MenuKind, places: ToolbarPlaces): Modifier =
-    onGloballyPositioned { places.anchors[kind] = it.boundsInRoot() }
+    onGloballyPositioned { places.anchors[kind] = it.boundsInRoot() }.focusRequester(places.requester(kind))
 
 /** The current layout's short code on a tonal pill, as the setup's chips; the icon alone before one is set. */
 @Composable

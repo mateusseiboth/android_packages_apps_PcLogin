@@ -11,4 +11,7 @@
     <string name="signing_in">Logowanie</string>
     <string name="sign_in_failed">Nie udało się zalogować. Spróbuj ponownie.</string>
     <string name="create_failed">Nie udało się dodać użytkownika. Spróbuj ponownie.</string>
+    <string name="password_of">Hasło użytkownika %1$s</string>
+    <string name="pattern_keys_hint">Możesz też wybrać kropki klawiszami od 1 do 9 i nacisnąć Enter.</string>
+    <string name="pattern_needs_pointer">Narysuj ten wzór myszą lub na ekranie dotykowym.</string>
 </resources>

@@ -24,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -63,11 +66,13 @@ private val CREDENTIAL_FIELDS = mapOf(
 fun RemoveUserDialog(dialog: RemovalDialog, actions: RemovalActions) {
     val name = displayName(dialog.user)
     val block = dialog.block ?: return ConfirmRemovalDialog(dialog, name, actions)
+    val title = stringResource(R.string.remove_user_blocked_title, name)
     AlertDialog(
         onDismissRequest = actions.onDismiss,
+        modifier = Modifier.semantics { paneTitle = title },
         shape = PANEL_SHAPE,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = { Text(stringResource(R.string.remove_user_blocked_title, name)) },
+        title = { DialogTitle(title) },
         text = { Text(stringResource(BLOCK_MESSAGES.getValue(block))) },
         confirmButton = {
             TextButton(onClick = actions.onDismiss) { Text(stringResource(R.string.close)) }
@@ -86,11 +91,13 @@ private fun ConfirmRemovalDialog(dialog: RemovalDialog, name: String, actions: R
         actions.onConfirm(secret.text.toString())
         secret.clearText()
     }
+    val title = stringResource(R.string.remove_user_title, name)
     AlertDialog(
         onDismissRequest = actions.onDismiss,
+        modifier = Modifier.semantics { paneTitle = title },
         shape = PANEL_SHAPE,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = { Text(stringResource(R.string.remove_user_title, name)) },
+        title = { DialogTitle(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.remove_user_warning))
@@ -113,6 +120,12 @@ private fun ConfirmRemovalDialog(dialog: RemovalDialog, name: String, actions: R
             }
         },
     )
+}
+
+/** The dialog's title, said when the dialog opens and reached by heading navigation. */
+@Composable
+private fun DialogTitle(text: String) {
+    Text(text, Modifier.semantics { heading() })
 }
 
 /** The admins who can approve, when there is more than one to choose from. */
@@ -146,7 +159,7 @@ private fun CredentialInput(
 ) {
     val error = dialog.error
     if (field == null) {
-        error?.let { Text(errorText(it), color = MaterialTheme.colorScheme.error) }
+        error?.let { Text(errorText(it), Modifier.liveNote(), color = MaterialTheme.colorScheme.error) }
         return
     }
     val focus = remember { FocusRequester() }
@@ -156,7 +169,7 @@ private fun CredentialInput(
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
         enabled = !dialog.isWorking,
         label = { Text(stringResource(field.label, displayName(approver.user))) },
-        supportingText = { error?.let { Text(errorText(it)) } },
+        supportingText = { error?.let { Text(errorText(it), Modifier.liveNote()) } },
         isError = error != null,
         keyboardOptions = KeyboardOptions(keyboardType = field.keyboard, imeAction = ImeAction.Done),
         onKeyboardAction = { onConfirm() },

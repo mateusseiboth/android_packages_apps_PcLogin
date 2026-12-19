@@ -60,6 +60,8 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -164,7 +166,7 @@ fun PinEntry(lock: LockEntry) {
                 (event.type == KeyEventType.KeyDown && actions.isNotEmpty()).also { if (it) actions.first()() }
             },
     )
-    PanelMessage(note)
+    PanelMessage(note, isLive = !isCountdownTick(panel, wait))
     LaunchedEffect(panel.user.id, isLocked) { runCatching { lock.focus.requestFocus() } }
     // Always on screen, as on the lock screen's bouncer, keyboard or not.
     NumPad(
@@ -368,8 +370,9 @@ private fun Key(size: Dp, label: String, isEnabled: Boolean, onClick: () -> Unit
             .focusRing(interactions, shape)
             .clip(shape)
             .background(background)
-            .clickable(interactionSource = interactions, indication = null, enabled = isEnabled, onClickLabel = null, onClick = onClick)
-            .semantics { contentDescription = label },
+            .clickable(interactionSource = interactions, indication = null, enabled = isEnabled, role = Role.Button, onClick = onClick)
+            // The key says its digit or action once, not its label and then the same text again.
+            .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         content(ink)

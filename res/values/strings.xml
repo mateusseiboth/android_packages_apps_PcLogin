@@ -74,6 +74,11 @@
     <string name="confirm_sessions_open">Some sessions are open. Unsaved work will be lost.</string>
     <string name="pin_of">PIN of %1$s</string>
     <string name="pattern_of">Pattern of %1$s</string>
+    <string name="password_of">Password of %1$s</string>
+    <!-- Under a 3x3 pattern: the keyboard and the screen reader pick the dots one by one. -->
+    <string name="pattern_keys_hint">Or pick the dots with the keys 1 to 9, then press Enter.</string>
+    <!-- Under a larger pattern grid, which the keyboard cannot enter. -->
+    <string name="pattern_needs_pointer">Draw this pattern with a mouse or touch screen.</string>
     <string name="draw_pattern">Draw your pattern</string>
     <string name="wrong_pattern">Wrong pattern. Try again.</string>
     <string name="delete_digit">Delete</string>

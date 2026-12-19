@@ -74,6 +74,9 @@
     <string name="confirm_sessions_open">仍有会话处于打开状态，未保存的工作将会丢失。</string>
     <string name="pin_of">%1$s 的 PIN 码</string>
     <string name="pattern_of">%1$s 的图案</string>
+    <string name="password_of">%1$s 的密码</string>
+    <string name="pattern_keys_hint">也可以用数字键 1 到 9 选择圆点，然后按 Enter 键。</string>
+    <string name="pattern_needs_pointer">请用鼠标或触摸屏绘制此图案。</string>
     <string name="draw_pattern">绘制图案</string>
     <string name="wrong_pattern">图案错误，请重试。</string>
     <string name="delete_digit">删除</string>

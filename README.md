@@ -55,7 +55,11 @@ lock screen's bouncer.
     `getLockPatternSize`, `isVisiblePatternEnabled`, `isVisibleDotsEnabled`, `isShowErrorPath`).
     Grids of 3x3, 4x4, 6x6 and 8x8 work: the bouncer's dot and line sizes are for 3x3 and scale down
     with the cell for larger grids (an 8x8 grid in the panel has 44dp cells). Mouse dragging and touch
-    draw; the view's explore by touch reads each dot. Under four dots is a slip, shown wrong and not
+    draw and sign in when the line ends. On a 3x3 grid the view's click input is on: the keyboard picks
+    the dots one by one (Tab and the arrows move between dots, Enter or the keys 1 to 9 pick one) and
+    the screen reader picks them with a double tap on each dot; Enter on a picked dot or Sign in sends
+    them. The keyboard focus starts on the dots. The framework's dot by dot input knows only 3x3, so a
+    larger grid says to draw it with a mouse or touch screen. Under four dots is a slip, shown wrong and not
     checked. The pattern is serialized with the user's grid size (`patternToByteArray`) and checked as
     `LockscreenCredential.createPattern(cells, size)`, as the Lineage bouncer does.
   - **Password**: the setup's outlined field, with show and hide and "Caps Lock is on".
@@ -102,8 +106,14 @@ lock screen's bouncer.
   regions of the window as the taskbar draws them). No scrim over the wallpaper. Without window blurs
   (virgl, a weak GPU, Reduce blur, battery saver) the surfaces are solid (90%).
 - **Keyboard and screen reader**: every control has a label; cards say "Sign in as Ana" and "Session
-  open", menus are announced as panes, switches say on or off, errors are read when they appear. The
-  keyboard focus is the PC apps' thick primary outline. Esc closes a menu or the panel.
+  open", the PIN pad's keys say their digit, the password field says "Password of Ana", menus, the
+  panel and dialogs are announced as panes, the screen title, the panel's name and dialog titles are
+  headings, switches say on or off, errors are read when they appear (politely: they do not cut off
+  speech) and the wait after too many tries is read once, not every second. Signing in says "Signing
+  in". The keyboard focus is the PC apps' thick primary outline: it starts on the first card, goes to
+  the panel's entry when a card opens, back to the card on Back or Esc, and back to the toolbar button
+  when its menu closes. Esc closes a menu or the panel. A card's three dots button shows while it has
+  the focus.
 - Right to left languages mirror everything; the panel goes to the right. With animations off, the
   transforms become fades.
 - The status bar is hidden for this window (the headless system user has no taskbar).

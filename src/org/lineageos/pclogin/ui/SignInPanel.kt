@@ -37,6 +37,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -152,7 +154,7 @@ private fun PanelHeader(name: String, avatar: @Composable () -> Unit, line: @Com
     Row(Modifier.padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         avatar()
         Column {
-            Text(name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             line()
         }
     }
@@ -187,12 +189,15 @@ private fun PasswordEntry(lock: LockEntry) {
     LaunchedEffect(panel.attempt) { secret = "" }
     val error = panel.error?.let { errorText(it, R.string.wrong_password, wait) }
     val note = error ?: message?.let { messageText(it) } ?: stringResource(R.string.caps_lock_on).takeIf { isCapsLockOn }
+    val isNoteLive = !isCountdownTick(panel, wait)
+    val description = stringResource(R.string.password_of, lock.name)
     OutlinedTextField(
         value = secret,
         onValueChange = { secret = it },
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(entry)
+            .semantics { contentDescription = description }
             .onPreviewKeyEvent {
                 isCapsLockOn = it.nativeKeyEvent.isCapsLockOn
                 false
@@ -206,7 +211,7 @@ private fun PasswordEntry(lock: LockEntry) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { submit() }),
         trailingIcon = { RevealButton(isShown) { isShown = !isShown } },
-        supportingText = note?.let { { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) } },
+        supportingText = note?.let { { Text(it, Modifier.liveNote(isNoteLive)) } },
     )
     LaunchedEffect(panel.user.id, isLocked) { runCatching { entry.requestFocus() } }
     PanelActions(
@@ -238,16 +243,27 @@ private fun DirectEntry(panel: Panel.Account, isWorking: Boolean, message: Login
     )
 }
 
+/** The panel's error, said by the screen reader as it appears unless [isLive] is false. */
 @Composable
-fun PanelMessage(text: String?) {
+fun PanelMessage(text: String?, isLive: Boolean = true) {
     text ?: return
     Text(
         text,
-        Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Assertive },
+        Modifier.padding(bottom = 8.dp).liveNote(isLive),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
     )
 }
+
+/** A note the screen reader says when it appears or changes, without cutting off what it is saying. */
+fun Modifier.liveNote(isLive: Boolean = true): Modifier = semantics { if (isLive) liveRegion = LiveRegionMode.Polite }
+
+/**
+ * The wait after too many tries is counting down. Its message was said when it appeared; the
+ * seconds that follow are shown but not read out, one each second.
+ */
+fun isCountdownTick(panel: Panel.Account, wait: Int): Boolean =
+    (panel.error as? SignInError.Throttled)?.let { wait in 1 until it.seconds.toInt() } == true
 
 /** Back (text) and the main action (filled), as the setup's Back and Next. */
 @Composable
@@ -259,10 +275,13 @@ fun PanelActions(
     onConfirm: () -> Unit,
     confirmFocus: FocusRequester? = null,
     @StringRes back: Int = R.string.back,
+    backFocus: FocusRequester? = null,
 ) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onBack, enabled = !isWorking) { Text(stringResource(back)) }
+        TextButton(onClick = onBack, enabled = !isWorking, modifier = backFocus?.let { Modifier.focusRequester(it) } ?: Modifier) {
+            Text(stringResource(back))
+        }
         confirm ?: return@Row
         Button(onClick = onConfirm, enabled = canConfirm, modifier = confirmFocus?.let { Modifier.focusRequester(it) } ?: Modifier) {
             isWorking.takeIf { it }?.let {
@@ -272,7 +291,7 @@ fun PanelActions(
             Text(stringResource(confirm))
         }
     }
-    confirmFocus?.let { focus -> LaunchedEffect(Unit) { runCatching { focus.requestFocus() } } }
+    (confirmFocus ?: backFocus)?.let { focus -> LaunchedEffect(Unit) { runCatching { focus.requestFocus() } } }
 }
 
 @Composable
