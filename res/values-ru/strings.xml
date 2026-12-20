@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Вход</string>
+    <string name="add_user">Добавить пользователя</string>
+    <string name="use_as_guest">Войти как гость</string>
+    <string name="accessibility">Специальные возможности</string>
+    <string name="screen_reader">Программа чтения с экрана</string>
+    <!-- Name of a user added from the login screen, until the user changes it. -->
+    <string name="new_user_name">Новый пользователь</string>
+    <string name="guest_name">Гость</string>
+    <!-- Shown for a user without a name. -->
+    <string name="unnamed_user">Пользователь</string>
+    <string name="sign_in_as">Войти как %1$s</string>
+    <string name="signing_in">Вход</string>
+    <string name="sign_in_failed">Не удалось войти. Повторите попытку.</string>
+    <string name="create_failed">Не удалось добавить пользователя. Повторите попытку.</string>
+    <!-- Menu button of a user pod, for screen readers. -->
+    <string name="user_options">Параметры: %1$s</string>
+    <string name="remove_user">Удалить пользователя</string>
+    <string name="remove_user_title">Удалить %1$s?</string>
+    <string name="remove_user_blocked_title">Нельзя удалить %1$s</string>
+    <string name="remove_user_warning">Все приложения, файлы и настройки этого пользователя будут удалены. Это действие нельзя отменить.</string>
+    <!-- Above the admins who can approve a removal, when there is more than one. -->
+    <string name="approving_admin">Администратор, подтверждающий удаление</string>
+    <string name="admin_pin">PIN-код %1$s</string>
+    <string name="admin_password">Пароль %1$s</string>
+    <string name="remove">Удалить</string>
+    <string name="cancel">Отмена</string>
+    <string name="close">Закрыть</string>
+    <string name="remove_wrong_credential">Неверный PIN-код или пароль. Повторите попытку.</string>
+    <string name="remove_throttled">Слишком много попыток. Повторите через %1$d с.</string>
+    <string name="remove_failed">Не удалось удалить пользователя. Повторите попытку.</string>
+    <string name="remove_blocked_running">Этот пользователь всё ещё в системе. Сначала выйдите из его сеанса.</string>
+    <string name="remove_blocked_last_admin">Это единственный администратор. Сначала назначьте администратором другого пользователя.</string>
+    <string name="remove_blocked_protected">Этого пользователя нельзя удалить с этого устройства.</string>
+    <string name="remove_blocked_no_approver">Войдите как администратор и удалите этого пользователя в настройках.</string>
+    <!-- Grid, sign in panel and toolbar. -->
+    <string name="choose_account">Выберите учётную запись</string>
+    <string name="session_open">Сеанс открыт</string>
+    <string name="add_short">Добавить</string>
+    <string name="temporary_session">Временный сеанс</string>
+    <string name="guest_note">Файлы и история удаляются по окончании сеанса.</string>
+    <string name="sign_in">Войти</string>
+    <string name="sign_in_as_guest">Войти как гость</string>
+    <string name="other_users">Другие пользователи</string>
+    <string name="back">Назад</string>
+    <string name="continue_sign_in">Продолжить</string>
+    <string name="password">Пароль</string>
+    <string name="pin">PIN-код</string>
+    <string name="type_password">Введите пароль</string>
+    <string name="type_pin">Введите PIN-код</string>
+    <string name="show_password">Показать пароль</string>
+    <string name="hide_password">Скрыть пароль</string>
+    <string name="wrong_password">Неверный пароль. Повторите попытку.</string>
+    <string name="wrong_pin">Неверный PIN-код. Повторите попытку.</string>
+    <string name="sign_in_throttled">Слишком много попыток. Повторите через %1$d с.</string>
+    <string name="caps_lock_on">Включён Caps Lock</string>
+    <string name="keyboard_layout">Раскладка клавиатуры</string>
+    <string name="keyboard_layout_current">Раскладка клавиатуры: %1$s</string>
+    <string name="more_layouts">Другие раскладки</string>
+    <string name="keyboard_language">Язык клавиатуры</string>
+    <string name="on_screen_keyboard">Экранная клавиатура</string>
+    <string name="magnifier">Лупа</string>
+    <string name="large_text">Крупный текст</string>
+    <string name="high_contrast">Высокая контрастность</string>
+    <string name="accessibility_settings">Настройки специальных возможностей</string>
+    <string name="power">Питание</string>
+    <string name="suspend">Спящий режим</string>
+    <string name="restart">Перезагрузить</string>
+    <string name="shut_down">Выключить</string>
+    <string name="confirm_restart">Перезагрузить компьютер?</string>
+    <string name="confirm_shut_down">Выключить компьютер?</string>
+    <string name="confirm_session_open">Сеанс пользователя %1$s открыт. Несохранённые данные будут потеряны.</string>
+    <string name="confirm_sessions_open">Открыты некоторые сеансы. Несохранённые данные будут потеряны.</string>
+    <string name="pin_of">PIN-код %1$s</string>
+    <string name="pattern_of">Графический ключ %1$s</string>
+    <string name="password_of">Пароль %1$s</string>
+    <!-- Under a 3x3 pattern: the keyboard and the screen reader pick the dots one by one. -->
+    <string name="pattern_keys_hint">Или выберите точки клавишами от 1 до 9 и нажмите Enter.</string>
+    <!-- Under a larger pattern grid, which the keyboard cannot enter. -->
+    <string name="pattern_needs_pointer">Нарисуйте этот ключ мышью или на сенсорном экране.</string>
+    <string name="draw_pattern">Нарисуйте графический ключ</string>
+    <string name="wrong_pattern">Неверный графический ключ. Повторите попытку.</string>
+    <string name="delete_digit">Удалить</string>
+    <!-- The PIN row, for screen readers: how many digits, never which. -->
+    <plurals name="pin_digits_typed">
+        <item quantity="one">Введена %1$d цифра</item>
+        <item quantity="few">Введено %1$d цифры</item>
+        <item quantity="many">Введено %1$d цифр</item>
+        <item quantity="other">Введено %1$d цифры</item>
+    </plurals>
+</resources>
