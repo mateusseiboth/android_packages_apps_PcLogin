@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">تسجيل الدخول</string>
+    <string name="add_user">إضافة مستخدم</string>
+    <string name="use_as_guest">الاستخدام كضيف</string>
+    <string name="accessibility">إمكانية الوصول</string>
+    <string name="screen_reader">قارئ الشاشة</string>
+    <!-- Name of a user added from the login screen, until the user changes it. -->
+    <string name="new_user_name">مستخدم جديد</string>
+    <string name="guest_name">ضيف</string>
+    <!-- Shown for a user without a name. -->
+    <string name="unnamed_user">مستخدم</string>
+    <string name="sign_in_as">تسجيل الدخول باسم %1$s</string>
+    <string name="signing_in">جارٍ تسجيل الدخول</string>
+    <string name="sign_in_failed">تعذّر تسجيل الدخول. حاول مرة أخرى.</string>
+    <string name="create_failed">تعذّر إضافة المستخدم. حاول مرة أخرى.</string>
+    <!-- Menu button of a user pod, for screen readers. -->
+    <string name="user_options">خيارات %1$s</string>
+    <string name="remove_user">إزالة المستخدم</string>
+    <string name="remove_user_title">إزالة %1$s؟</string>
+    <string name="remove_user_blocked_title">تعذّر إزالة %1$s</string>
+    <string name="remove_user_warning">سيتم حذف جميع تطبيقات هذا المستخدم وملفاته وإعداداته. لا يمكن التراجع عن هذا.</string>
+    <!-- Above the admins who can approve a removal, when there is more than one. -->
+    <string name="approving_admin">المشرف الذي يوافق</string>
+    <string name="admin_pin">رمز PIN الخاص بـ %1$s</string>
+    <string name="admin_password">كلمة مرور %1$s</string>
+    <string name="remove">إزالة</string>
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="remove_wrong_credential">رمز PIN أو كلمة مرور خاطئة. حاول مرة أخرى.</string>
+    <string name="remove_throttled">محاولات كثيرة جداً. حاول مرة أخرى بعد %1$d ثانية.</string>
+    <string name="remove_failed">تعذّر إزالة المستخدم. حاول مرة أخرى.</string>
+    <string name="remove_blocked_running">لا يزال هذا المستخدم مسجّلاً دخوله. سجّل خروجه أولاً.</string>
+    <string name="remove_blocked_last_admin">هذا هو المشرف الوحيد. اجعل مستخدماً آخر مشرفاً أولاً.</string>
+    <string name="remove_blocked_protected">لا يمكن إزالة هذا المستخدم من هذا الجهاز.</string>
+    <string name="remove_blocked_no_approver">سجّل الدخول كمشرف وأزل هذا المستخدم من الإعدادات.</string>
+    <!-- Grid, sign in panel and toolbar. -->
+    <string name="choose_account">اختر حساباً</string>
+    <string name="session_open">الجلسة مفتوحة</string>
+    <string name="add_short">إضافة</string>
+    <string name="temporary_session">جلسة مؤقتة</string>
+    <string name="guest_note">تُحذف الملفات والسجل عند انتهاء الجلسة.</string>
+    <string name="sign_in">تسجيل الدخول</string>
+    <string name="sign_in_as_guest">تسجيل الدخول كضيف</string>
+    <string name="other_users">مستخدمون آخرون</string>
+    <string name="back">رجوع</string>
+    <string name="continue_sign_in">متابعة</string>
+    <string name="password">كلمة المرور</string>
+    <string name="pin">PIN</string>
+    <string name="type_password">اكتب كلمة مرورك</string>
+    <string name="type_pin">اكتب رمز PIN الخاص بك</string>
+    <string name="show_password">إظهار كلمة المرور</string>
+    <string name="hide_password">إخفاء كلمة المرور</string>
+    <string name="wrong_password">كلمة مرور خاطئة. حاول مرة أخرى.</string>
+    <string name="wrong_pin">رمز PIN خاطئ. حاول مرة أخرى.</string>
+    <string name="sign_in_throttled">محاولات كثيرة جداً. حاول مرة أخرى بعد %1$d ثانية.</string>
+    <string name="caps_lock_on">Caps Lock قيد التشغيل</string>
+    <string name="keyboard_layout">تخطيط لوحة المفاتيح</string>
+    <string name="keyboard_layout_current">تخطيط لوحة المفاتيح: %1$s</string>
+    <string name="more_layouts">تخطيطات أخرى</string>
+    <string name="keyboard_language">لغة لوحة المفاتيح</string>
+    <string name="on_screen_keyboard">لوحة المفاتيح على الشاشة</string>
+    <string name="magnifier">المكبّر</string>
+    <string name="large_text">نص كبير</string>
+    <string name="high_contrast">تباين عالٍ</string>
+    <string name="accessibility_settings">إعدادات إمكانية الوصول</string>
+    <string name="power">الطاقة</string>
+    <string name="suspend">سكون</string>
+    <string name="restart">إعادة التشغيل</string>
+    <string name="shut_down">إيقاف التشغيل</string>
+    <string name="confirm_restart">إعادة تشغيل الحاسوب؟</string>
+    <string name="confirm_shut_down">إيقاف تشغيل الحاسوب؟</string>
+    <string name="confirm_session_open">جلسة %1$s مفتوحة. سيُفقد العمل غير المحفوظ.</string>
+    <string name="confirm_sessions_open">بعض الجلسات مفتوحة. سيُفقد العمل غير المحفوظ.</string>
+    <string name="pin_of">رمز PIN الخاص بـ %1$s</string>
+    <string name="pattern_of">نقش %1$s</string>
+    <string name="password_of">كلمة مرور %1$s</string>
+    <!-- Under a 3x3 pattern: the keyboard and the screen reader pick the dots one by one. -->
+    <string name="pattern_keys_hint">أو اختر النقاط بالمفاتيح من 1 إلى 9، ثم اضغط على Enter.</string>
+    <!-- Under a larger pattern grid, which the keyboard cannot enter. -->
+    <string name="pattern_needs_pointer">ارسم هذا النقش بالماوس أو شاشة اللمس.</string>
+    <string name="draw_pattern">ارسم نقشك</string>
+    <string name="wrong_pattern">نقش خاطئ. حاول مرة أخرى.</string>
+    <string name="delete_digit">حذف</string>
+    <!-- The PIN row, for screen readers: how many digits, never which. -->
+    <plurals name="pin_digits_typed">
+        <item quantity="one">تمت كتابة رقم %1$d</item>
+        <item quantity="other">تمت كتابة %1$d أرقام</item>
+    </plurals>
+</resources>
