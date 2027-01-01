@@ -34,6 +34,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.collectAsState
@@ -207,7 +208,10 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
                     style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp).onWallpaper(),
                     textAlign = TextAlign.Center,
                 )
-                AccountCards(screen, removal.isOffered, avatars, actions, places, hidden)
+                // The cards fade out behind the open panel; their blur has to fade with them.
+                CompositionLocalProvider(LocalGlassOpacity provides { 1f - fade }) {
+                    AccountCards(screen, removal.isOffered, avatars, actions, places, hidden)
+                }
                 screen.message?.takeIf { panel == null }?.let {
                     Text(messageText(it), Modifier.padding(top = 24.dp).liveNote(), style = MaterialTheme.typography.bodyLarge.onWallpaper())
                 }
@@ -231,12 +235,14 @@ fun LoginContent(states: LoginStates, avatars: UserAvatars, actions: LoginAction
                 modifier = Modifier.align(AbsoluteAlignment.TopLeft),
             )
         }
-        LoginToolbar(
-            keyboard = keyboard,
-            places = toolbarPlaces,
-            onOpen = { openMenu = it },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).graphicsLayer { alpha = 1f - fill },
-        )
+        CompositionLocalProvider(LocalGlassOpacity provides { 1f - fill }) {
+            LoginToolbar(
+                keyboard = keyboard,
+                places = toolbarPlaces,
+                onOpen = { openMenu = it },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).graphicsLayer { alpha = 1f - fill },
+            )
+        }
         openMenu?.let { kind ->
             ToolbarMenu(kind, toolbarPlaces, screen, keyboard, toggles, actions.menus) { openMenu = null }
         }
